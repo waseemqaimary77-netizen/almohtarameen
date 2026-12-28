@@ -177,8 +177,8 @@ function roomOp(s: State, me: string, op: string, a: Args) {
     do code = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => ABC[b % ABC.length]).join('');
     while (s.rooms.some(r => r.code === code));
     leave(s, me);
-    const game = a.game === 'spy' ? 'spy' : 'mafia';
-    const max = Math.max(game === 'spy' ? SPY_MIN : 5, Math.min(s.members.length, Math.floor(Number(a.max)) || s.members.length));
+    const game = a.game === 'spy' || a.game === 'impostor' ? a.game : 'mafia';
+    const max = Math.max(game === 'mafia' ? 5 : SPY_MIN, Math.min(s.members.length, Math.floor(Number(a.max)) || s.members.length));
     s.rooms.push({ code, game, hostId: me, max, playerIds: [me], settings: defaultSettings, createdAt: Date.now() });
     return code;
   }
@@ -204,11 +204,13 @@ function roomOp(s: State, me: string, op: string, a: Args) {
     room.settings = Object.fromEntries(Object.entries(defaultSettings).map(([k, d]) => [k, typeof a.settings?.[k] === 'boolean' ? a.settings[k] : d])) as unknown as Room['settings'];
   } else if (op === 'setCategory') {
     if (!running) room.category = Object.hasOwn(spyCategories, a.category) ? a.category : 'random';
+  } else if (op === 'setDecoy') {
+    if (!running) room.decoy = a.on === true;
   } else if (op === 'startMatch') {
     if (running) return;
-    if (room.game === 'spy') {
+    if (room.game !== 'mafia') {
       if (room.playerIds.length < SPY_MIN) throw new Refuse('تحتاج اللعبة 3 لاعبين على الأقل.');
-      room.spy = newSpy(room.playerIds, room.category ?? 'random'); return;
+      room.spy = newSpy(room.playerIds, room.category ?? 'random', undefined, { mode: room.game, hidden: !!room.decoy }); return;
     }
     const problem = checkBalance(room.playerIds.length, room.settings).errors[0];
     if (problem) throw new Refuse(problem);

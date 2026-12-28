@@ -1,9 +1,10 @@
-/** قواعد «مين برا السالفة». دوال تعدّل الحالة فقط، تعمل في الخادم وفي الوضع التجريبي. */
+/** قواعد «مين برا السالفة» و«أمبوستر الكلمة» (الفرق: كلمة واحدة بالدور بدل الأسئلة). دوال تعدّل الحالة فقط، تعمل في الخادم وفي الوضع التجريبي. */
 import { random, shuffle } from './engine';
 import { spyCategories, type SpyCategory, type SpyChoice } from '../data/spyWords';
 
 export type SpyStep = 'cards' | 'ask' | 'decide' | 'vote' | 'guess' | 'result' | 'end';
 export interface SpyMatch {
+  mode: 'spy' | 'impostor'; hidden: boolean; decoy: string; // hidden: اللي برا يأخذ كلمة مختلفة ولا يعرف
   step: SpyStep; players: string[]; number: number; category: SpyCategory;
   word: string; spyId: string; choices: string[]; used: string[];
   ready: string[]; order: string[]; turn: number; asked: string | null; lap: number;
@@ -14,18 +15,23 @@ export type SpyAction = { type: 'ready' | 'done' | 'skip' | 'nextRound' | 'finis
   | { type: 'ask' | 'vote'; target: string } | { type: 'decide'; again: boolean } | { type: 'guess'; word: string };
 
 export const SPY_MIN = 3;
+export interface SpyOptions { mode: 'spy' | 'impostor'; hidden: boolean; }
+const classic: SpyOptions = { mode: 'spy', hidden: false };
 
 /** جولة جديدة: سالفة جديدة وشخص برا جديد، والنقاط تبقى. */
-export function newSpy(ids: string[], choice: SpyChoice, prev?: SpyMatch): SpyMatch {
+export function newSpy(ids: string[], choice: SpyChoice, prev?: SpyMatch, options: SpyOptions = prev ?? classic): SpyMatch {
+  const hidden = options.mode === 'impostor' && options.hidden;
   const category = choice === 'random' ? random(Object.keys(spyCategories) as SpyCategory[]) : choice;
   const words: readonly string[] = spyCategories[category].words;
   let used = prev?.used ?? [];
   let fresh = words.filter(w => !used.includes(w));
   if (!fresh.length) { used = used.filter(w => !words.includes(w)); fresh = [...words]; }
   const word = random(fresh);
+  const decoy = hidden ? random(words.filter(w => w !== word)) : '';
   return {
+    mode: options.mode, hidden, decoy,
     step: 'cards', players: [...ids], number: (prev?.number ?? 0) + 1, category, word, spyId: random(ids),
-    choices: shuffle([word, ...shuffle(words.filter(w => w !== word)).slice(0, 5)]), used: [...used, word],
+    choices: shuffle([word, ...shuffle(words.filter(w => w !== word && w !== decoy)).slice(0, 5)]), used: [...used, word],
     ready: [], order: shuffle([...ids]), turn: 0, asked: null, lap: 1, again: {}, votes: {}, voted: [],
     guess: null, gained: {}, totals: { ...prev?.totals }, note: '',
   };
@@ -74,9 +80,10 @@ export function applySpy(m: SpyMatch, actor: string, a: SpyAction, host: boolean
   if (!m.players.includes(actor)) return;
   if (m.step === 'cards' && a.type === 'ready') { if (!m.ready.includes(actor)) m.ready.push(actor); }
   else if (m.step === 'ask' && a.type === 'ask') {
-    if (m.order[m.turn] === actor && !m.asked && a.target !== actor && m.players.includes(a.target)) m.asked = a.target;
+    if (m.mode === 'spy' && m.order[m.turn] === actor && !m.asked && a.target !== actor && m.players.includes(a.target)) m.asked = a.target;
   } else if (m.step === 'ask' && a.type === 'done') {
-    if (m.asked && (actor === m.order[m.turn] || actor === m.asked)) nextAsker(m);
+    const finished = m.mode === 'impostor' ? actor === m.order[m.turn] : !!m.asked && (actor === m.order[m.turn] || actor === m.asked);
+    if (finished) nextAsker(m);
   } else if (m.step === 'decide' && a.type === 'decide') m.again[actor] = !!a.again;
   else if (m.step === 'vote' && a.type === 'vote') {
     if (a.target !== actor && m.players.includes(a.target)) { m.votes[actor] = a.target; if (!m.voted.includes(actor)) m.voted.push(actor); }
@@ -115,10 +122,11 @@ export function spyView(m: SpyMatch, me: string): SpyMatch {
   const open = m.step === 'result' || m.step === 'end';
   const revealed = open || m.step === 'guess';
   const iAmSpy = m.spyId === me;
+  // في وضع الكلمة المختلفة يرى اللي برا ما يشبه غيره تماماً
   return {
-    ...m, used: [],
-    spyId: revealed || iAmSpy ? m.spyId : '',
-    word: open || !iAmSpy ? m.word : '',
+    ...m, used: [], decoy: open ? m.decoy : '',
+    spyId: revealed || (iAmSpy && !m.hidden) ? m.spyId : '',
+    word: open || !iAmSpy ? m.word : m.hidden && !revealed ? m.decoy : '',
     choices: open || m.step === 'guess' ? m.choices : [],
     votes: revealed ? m.votes : me in m.votes ? { [me]: m.votes[me] } : {},
   };

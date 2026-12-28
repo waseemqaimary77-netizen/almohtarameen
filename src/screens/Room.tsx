@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { ErrorText, LeaveButton, useAction } from '../components/ui';
 import { Avatar, Icon, roleIcon } from '../components/art';
-import { leaveRoom, setCategory, startMatch, updateRoom, useDb } from '../backend/api';
+import { leaveRoom, setCategory, setDecoy, startMatch, updateRoom, useDb } from '../backend/api';
 import type { Room } from '../backend/types';
 import type { Member } from '../data/members';
 import { checkBalance, optionalRoles } from '../game/balance';
 import { spyCategories, type SpyChoice } from '../data/spyWords';
 import { SPY_MIN } from '../game/spy';
+import { games } from '../data/games';
 
 export function Lobby({ room, me }: { room: Room; me: Member }) {
   const db = useDb();
@@ -15,14 +16,15 @@ export function Lobby({ room, me }: { room: Room; me: Member }) {
   const host = room.hostId === me.id;
   const s = room.settings;
   const count = room.playerIds.length;
-  const spy = room.game === 'spy';
+  const spy = room.game !== 'mafia';
+  const gameName = games.find(g => g.id === room.game)!.name;
   const min = spy ? SPY_MIN : 5;
   const { errors, warnings } = spy ? { errors: count < SPY_MIN ? ['تحتاج اللعبة 3 لاعبين على الأقل.'] : [], warnings: [] as string[] } : checkBalance(count, s);
   const category = room.category ?? 'random';
   const link = `${location.origin}/?room=${room.code}`;
   const copy = (t: string, ok: string) => navigator.clipboard.writeText(t).then(() => setNote(ok), () => setNote('انسخ الرمز يدوياً'));
   const invite = () => navigator.share
-    ? navigator.share({ title: 'الواد', text: `تعال على الواد، ${spy ? 'مين برا السالفة' : 'مافيا المحترمين'}. رمز الغرفة ${room.code}`, url: link }).catch(() => {})
+    ? navigator.share({ title: 'الواد', text: `تعال على الواد، ${gameName}. رمز الغرفة ${room.code}`, url: link }).catch(() => {})
     : copy(link, 'تم نسخ رابط الدعوة');
   const toggle = (key: keyof typeof s, label: string, desc: string, icon: Parameters<typeof Icon>[0]['name']) => (
     <label key={key} className={s[key] ? 'toggle on' : 'toggle'}>
@@ -67,6 +69,13 @@ export function Lobby({ room, me }: { room: Room; me: Member }) {
             <div className="cats">{([['random', 'عشوائي'], ...Object.entries(spyCategories).map(([k, c]) => [k, c.name])] as [SpyChoice, string][]).map(([k, label]) =>
               <button key={k} className="btn wide" aria-pressed={category === k} disabled={!host} onClick={() => setCategory(room.code, k)}>{label}</button>)}
             </div>
+            {room.game === 'impostor' && (
+              <label className={room.decoy ? 'toggle on' : 'toggle'}>
+                <span className="badge"><Icon name="eye" /></span>
+                <span className="grow"><strong>كلمة مختلفة للي برا</strong><small>بتطلعله كلمة ثانية وما بعرف إنه برا السالفة.</small></span>
+                <input type="checkbox" role="switch" disabled={!host} checked={!!room.decoy} onChange={e => setDecoy(room.code, e.target.checked)} />
+              </label>
+            )}
             <p className="muted">كشفت اللي برا: نقطة. برا وما حدا صوّت عليك: نقطتين. برا وعرفت السالفة: نقطة.</p>
           </> : <>
           <h3 className="section">الشخصيات</h3>

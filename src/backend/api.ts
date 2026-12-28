@@ -75,6 +75,7 @@ export const act = (code: string, _actor: string, action: Action) => quiet(call(
 
 export const actSpy = (code: string, action: SpyAction) => quiet(call('act', { code, action }));
 export const setCategory = (code: string, category: SpyChoice) => quiet(call('setCategory', { code, category }));
+export const setDecoy = (code: string, on: boolean) => quiet(call('setDecoy', { code, on }));
 
 export const approve = (id: string) => call('approve', { id });
 export const ban = (id: string) => call('ban', { id });
