@@ -115,6 +115,7 @@ details.panel { margin-block: 1.25rem .75rem; } summary { font-weight: 700; }
 .picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; width: min(100%, 24rem); }
 .pick { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .8rem .4rem; border: 2px solid var(--line); border-radius: 20px; background: #ffffff0a; font-size: .9rem; line-height: 1.4; transition: border-color .15s, background .15s; }
 .pick[aria-pressed=true] { border-color: var(--gold); background: #cfae6630; box-shadow: 0 0 18px #cfae6640; }
+.ballots li { flex-wrap: nowrap; font-size: .85rem; padding: .45rem .7rem; } .ballots .grow { min-width: 0; } .arrow { color: var(--muted); font-size: .72rem; } .ballots b { color: var(--gold2); }
 .spot { display: inline-grid; place-items: center; padding: .6rem; border-radius: 50%; border: 2px solid var(--edge); } .spot.mine { border-color: var(--gold); animation: halo 1.6s ease-out infinite; }
 @keyframes halo { from { box-shadow: 0 0 0 0 #cfae66aa; } to { box-shadow: 0 0 0 24px #cfae6600; } }
 .verdict { font-size: 1.35rem; color: var(--gold2); font-weight: 700; max-width: 24rem; animation: pop .5s ease both; }

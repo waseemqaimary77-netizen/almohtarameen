@@ -2,11 +2,12 @@
 import { countVotes, deal, isMafia, killer, random, resolveNight, shuffle, winner, type Night, type Player, type Role, type Winner } from './engine';
 import type { Announcement, Category } from '../data/announcements';
 
-export type Step = 'cards' | 'mafia' | 'doctor' | 'detective' | 'sniper' | 'result' | 'talk' | 'vote' | 'votes' | 'end';
+export type Step = 'cards' | 'mafia' | 'doctor' | 'detective' | 'sniper' | 'result' | 'talk' | 'vote' | 'defense' | 'votes' | 'end';
 export interface Match {
   players: Player[]; step: Step; round: number; night: Night & { suggestion?: string; checkedMafia?: boolean };
   ready: string[]; deadline: number; lastSave?: string; shotUsed: boolean;
   report: string[]; order: string[]; turn: number; votes: Record<string, string | null>;
+  queue: string[]; defended: string[]; revising: boolean; muted: boolean;
   tally: [string | null, number][]; verdict: string; result?: Winner;
   stats: { victims: number; saves: number; right: number };
   say: { text: string; at: number } | null; said: string[]; nextSay: number;
@@ -32,7 +33,7 @@ function chatter(m: Match, pool: Announcement[]) {
   if (Date.now() < m.nextSay) return false;
   const cat: Category | null = m.step === 'cards' ? 'start' : m.step === 'mafia' ? 'night'
     : ['doctor', 'detective', 'sniper'].includes(m.step) ? (m.night.victim ? 'chosen' : 'night')
-    : m.step === 'talk' ? 'talk' : m.step === 'vote' ? 'vote' : null;
+    : m.step === 'talk' ? 'talk' : m.step === 'vote' || m.step === 'defense' ? 'vote' : null;
   m.nextSay = Date.now() + 12_000 + random([...Array(19).keys()]) * 1000;
   if (!cat) return false;
   announce(m, pool, cat);
@@ -41,7 +42,7 @@ function chatter(m: Match, pool: Announcement[]) {
 
 export function newMatch(ids: string[], optional: Role[]): Match {
   return { players: deal(ids, optional), step: 'cards', round: 1, night: {}, ready: [], deadline: Date.now() + 15_000, shotUsed: false,
-    report: [], order: [], turn: 0, votes: {}, tally: [], verdict: '', stats: { victims: 0, saves: 0, right: 0 },
+    report: [], order: [], turn: 0, votes: {}, queue: [], defended: [], revising: false, muted: false, tally: [], verdict: '', stats: { victims: 0, saves: 0, right: 0 },
     say: null, said: [], nextSay: Date.now() + 2_000 };
 }
 
@@ -70,18 +71,52 @@ function nextNight(m: Match, pool: Announcement[]) {
   if (r.saved) announce(m, pool, 'saved'); else if (r.victimDied) announce(m, pool, 'killed');
 }
 function finish(m: Match, w: Winner, pool: Announcement[]) { m.result = w; m.step = 'end'; m.deadline = 0; announce(m, pool, w); }
-function startVote(m: Match) { m.step = 'vote'; m.votes = {}; m.deadline = 0; }
+/** التصويت علني وبالدور. */
+function startVote(m: Match) {
+  m.step = 'vote'; m.order = shuffle(m.players.filter(p => p.alive).map(p => p.id));
+  m.turn = 0; m.votes = {}; m.defended = []; m.queue = []; m.revising = false; m.deadline = 0;
+}
 function nextSpeaker(m: Match) {
   do m.turn++; while (m.turn < m.order.length && !living(m, m.order[m.turn]));
   if (m.turn >= m.order.length) startVote(m);
 }
+/** الأصوات المحتسبة: من الأحياء، وعلى أحياء فقط. */
+const ballots = (m: Match) => m.players.filter(p => p.alive).map(p => { const t = m.votes[p.id]; return t && living(m, t) ? t : null; });
+function leaders(m: Match) {
+  const { tally } = countVotes(ballots(m));
+  return tally.filter(([, n]) => n === tally[0][1]).map(([id]) => id);
+}
+function nextVoter(m: Match, pool: Announcement[]) {
+  do m.turn++; while (m.turn < m.order.length && !living(m, m.order[m.turn]));
+  if (m.turn >= m.order.length) settle(m, pool);
+}
+/** من تصدّر ولم يبرّر بعد يأخذ دقيقته، ثم يُعاد فتح الأصوات للتعديل. */
+function settle(m: Match, pool: Announcement[]) {
+  const waiting = leaders(m).filter((id): id is string => !!id && !m.defended.includes(id));
+  if (!waiting.length) return closeVote(m, pool);
+  m.queue = waiting; startDefense(m);
+}
+function startDefense(m: Match) {
+  m.step = 'defense';
+  m.muted = m.night.silence === m.queue[0]; // المسكوت لا يتكلم
+  m.deadline = Date.now() + (m.muted ? 5_000 : 60_000);
+}
+function nextDefense(m: Match, pool: Announcement[]) {
+  const done = m.queue.shift();
+  if (done) m.defended.push(done);
+  while (m.queue.length && !living(m, m.queue[0])) m.queue.shift();
+  if (m.queue.length) return startDefense(m);
+  m.step = 'vote'; m.revising = true; m.deadline = 0; m.turn = -1; nextVoter(m, pool);
+}
 export function closeVote(m: Match, pool: Announcement[]) {
-  const all = m.players.filter(p => p.alive).map(p => m.votes[p.id] ?? null);
-  const { tally, out } = countVotes(all);
+  const all = ballots(m);
+  const { tally } = countVotes(all);
+  const top = leaders(m);
+  const out = top.length === 1 ? top[0] : null;
   m.stats.right += all.filter(t => t && isMafia(find(m, t)!.role)).length;
   const gone = find(m, out ?? undefined);
   if (gone) gone.alive = false;
-  m.tally = tally; m.verdict = gone ? `خرج {${gone.id}} بالتصويت.` : 'لا أغلبية واضحة، لم يخرج أحد.';
+  m.deadline = 0; m.tally = tally; m.verdict = gone ? `خرج {${gone.id}} بالتصويت.` : 'لا أغلبية واضحة، لم يخرج أحد.';
   if (gone?.role === 'joker') finish(m, 'joker', pool); else m.step = 'votes';
 }
 function mafiaDone(m: Match) {
@@ -102,7 +137,8 @@ export function apply(m: Match, me: string, a: Action, pool: Announcement[], opt
         m.order = shuffle(m.players.filter(x => x.alive && x.id !== m.night.silence).map(x => x.id));
         m.turn = 0; m.step = 'talk'; if (!m.order.length) startVote(m);
       }
-    } else if (opts.host && m.step === 'vote') closeVote(m, pool);
+    } else if (m.step === 'vote' && opts.host) nextVoter(m, pool); // تخطي دور من انقطع
+    else if (m.step === 'defense' && (m.queue[0] === me || opts.host)) nextDefense(m, pool);
     else if (opts.host && m.step === 'votes') {
       const w = winner(m.players);
       if (w) finish(m, w, pool); else { m.round++; m.night = {}; enter(m, 'mafia'); }
@@ -114,9 +150,9 @@ export function apply(m: Match, me: string, a: Action, pool: Announcement[], opt
     if (!m.ready.includes(me)) m.ready.push(me);
     if (m.players.every(x => m.ready.includes(x.id))) enter(m, 'mafia');
   } else if (a.type === 'vote' && m.step === 'vote') {
-    if (me in m.votes || (target && (!living(m, target) || target === me))) return;
+    if (m.order[m.turn] !== me || (target && (!living(m, target) || target === me))) return;
     m.votes[me] = target;
-    if (m.players.every(x => !x.alive || x.id in m.votes)) closeVote(m, pool);
+    nextVoter(m, pool);
   } else if (m.step === 'mafia' && isMafia(p.role)) {
     if (!living(m, target ?? undefined)) return;
     if (a.type === 'suggest' && p.role === 'spy') m.night.suggestion = target!;
@@ -138,7 +174,7 @@ export function apply(m: Match, me: string, a: Action, pool: Announcement[], opt
 export function needsTick(m: Match) { return m.step !== 'end' && ((m.deadline > 0 && Date.now() >= m.deadline) || Date.now() >= m.nextSay); }
 export function tick(m: Match, pool: Announcement[], announcer: boolean) {
   if (m.deadline > 0 && Date.now() >= m.deadline) {
-    if (m.step === 'cards') enter(m, 'mafia'); else nextNight(m, pool);
+    if (m.step === 'cards') enter(m, 'mafia'); else if (m.step === 'defense') nextDefense(m, pool); else nextNight(m, pool);
   }
   if (announcer) chatter(m, pool); else m.nextSay = Date.now() + 5000;
 }
@@ -150,5 +186,6 @@ export function dropPlayer(m: Match, id: string, pool: Announcement[]) {
   if (w) return finish(m, w, pool);
   if (m.step === 'cards' && m.players.every(x => !x.alive || m.ready.includes(x.id))) enter(m, 'mafia');
   if (m.step === 'talk' && m.order[m.turn] === id) nextSpeaker(m);
-  if (m.step === 'vote' && m.players.every(x => !x.alive || x.id in m.votes)) closeVote(m, pool);
+  if (m.step === 'vote' && m.order[m.turn] === id) nextVoter(m, pool);
+  if (m.step === 'defense' && m.queue[0] === id) nextDefense(m, pool);
 }

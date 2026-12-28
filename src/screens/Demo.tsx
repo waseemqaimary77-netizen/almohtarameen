@@ -43,12 +43,17 @@ function botMove(m: Match, me: string, selfHeal: boolean) {
     const speaker = m.order[m.turn];
     if (speaker !== me) move(speaker, { type: 'next' });
   } else if (m.step === 'vote') {
-    const next = bots.find(p => !(p.id in m.votes));
-    if (next) move(next.id, { type: 'vote', target: random([...alive.filter(p => p.id !== next.id).map(p => p.id), null]) });
+    const voter = m.order[m.turn];
+    if (voter !== me) {
+      const keep = m.revising && voter in m.votes && random([1, 1, 0]);
+      move(voter, { type: 'vote', target: keep ? m.votes[voter] : random([...alive.filter(p => p.id !== voter).map(p => p.id), null]) });
+    }
+  } else if (m.step === 'defense') {
+    if (m.queue[0] !== me) move(m.queue[0], { type: 'next' });
   }
 }
 
-const delays: Partial<Record<Match['step'], number>> = { cards: 500, talk: 3000, vote: 700 };
+const delays: Partial<Record<Match['step'], number>> = { cards: 500, talk: 3000, vote: 1600, defense: 6000 };
 
 export function Demo({ me, onExit }: { me: Member; onExit: () => void }) {
   const db = useDb();

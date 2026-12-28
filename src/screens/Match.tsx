@@ -42,9 +42,9 @@ export function MatchScreen({ room, me, ops }: { room: Room; me: Member; ops?: M
   const send = (a: Action) => o.act(a);
 
   useEffect(() => { const t = setInterval(() => { setNow(Date.now()); }, 500); return () => clearInterval(t); }, []);
-  useEffect(() => { setChosen(''); window.scrollTo(0, 0); }, [m.step, m.round, m.turn]);
+  useEffect(() => { setChosen(''); window.scrollTo(0, 0); }, [m.step, m.round, m.turn, m.queue?.[0]]);
   // اهتزاز عندما يأتي دورك، وإبقاء الشاشة مضاءة أثناء المباراة
-  const myTurn = m.step === 'talk' && m.order[m.turn] === me.id;
+  const myTurn = ((m.step === 'talk' || m.step === 'vote') && m.order[m.turn] === me.id) || (m.step === 'defense' && m.queue[0] === me.id);
   useEffect(() => { if (myTurn) navigator.vibrate?.([120, 60, 120]); }, [myTurn]);
   useEffect(() => {
     let lock: { release(): Promise<void> } | undefined;
@@ -80,6 +80,13 @@ export function MatchScreen({ room, me, ops }: { room: Room; me: Member; ops?: M
       })}
       <li className="middle">{center}</li>
     </ul>
+  );
+
+  const choice = (id: string | null) => id ? name(id) : 'تخطي';
+  const ballotList = Object.keys(m.votes).length > 0 && (
+    <ul className="rows ballots">{Object.entries(m.votes).map(([voter, to]) => (
+      <li key={voter}><Avatar member={member(voter)} size={30} /><span className="grow"><strong>{name(voter)}</strong></span><span className="arrow">صوّت على</span><b>{choice(to)}</b></li>
+    ))}</ul>
   );
 
   let title = '', body: ReactNode = null, night = false;
@@ -143,17 +150,39 @@ export function MatchScreen({ room, me, ops }: { room: Room; me: Member; ops?: M
       <small>{m.turn + 1} من {m.order.length}</small>
     </>;
   } else if (m.step === 'vote') {
-    title = 'التصويت';
+    const voter = m.order[m.turn], mineNow = voter === me.id && my?.alive;
+    title = mineNow ? 'دورك في التصويت' : m.revising ? 'تعديل الأصوات' : 'التصويت';
     body = <>
-      {!my?.alive ? <p className="muted">خرجت من اللعبة، لا تصوّت.</p> : me.id in m.votes ? <p>وصل صوتك.</p>
-        : <>{pick(alive.filter(p => p.id !== me.id), 'أرسل صوتي', t => send({ type: 'vote', target: t }))}<button className="btn wide" onClick={() => send({ type: 'vote', target: null })}>تخطي التصويت</button></>}
-      <small>صوّت {Object.keys(m.votes).length} من {alive.length}</small>
-      {host && <button className="link" onClick={() => send({ type: 'next' })}>إنهاء التصويت الآن</button>}
+      {m.revising && <p className="warn">انتهى التبرير. كل واحد بدوره يثبّت صوته أو يغيّره.</p>}
+      {mineNow ? <>
+        {m.revising && me.id in m.votes && <button className="btn wide" onClick={() => send({ type: 'vote', target: m.votes[me.id] })}>أثبّت صوتي: {choice(m.votes[me.id])}</button>}
+        {pick(alive.filter(p => p.id !== me.id), m.revising ? 'غيّر صوتي' : 'صوّت', t => send({ type: 'vote', target: t }))}
+        <button className="btn wide" onClick={() => send({ type: 'vote', target: null })}>تخطي التصويت</button>
+      </> : <>
+        <span className="spot"><Avatar member={member(voter)} size={84} /></span>
+        <p className="verdict">الدور على {name(voter)}</p>
+        {host && <button className="link" onClick={() => send({ type: 'next' })}>تخطي دوره</button>}
+      </>}
+      <small>{Math.min(m.turn + 1, m.order.length)} من {m.order.length}</small>
+      {ballotList}
+    </>;
+  } else if (m.step === 'defense') {
+    const id = m.queue[0];
+    const left = Math.max(0, Math.ceil((m.deadline - now) / 1000));
+    title = id === me.id ? 'دافع عن نفسك' : 'دقيقة تبرير';
+    body = <>
+      <span className={id === me.id ? 'spot mine' : 'spot'}><Avatar member={member(id)} size={110} /></span>
+      <h2 className="bigname">{name(id)}</h2>
+      {m.muted ? <p className="error">مسكوت هذه الجولة، لا يستطيع التبرير.</p> : <p className="verdict">{left} ثانية</p>}
+      {m.queue.length > 1 && <p className="muted">بعده: {m.queue.slice(1).map(name).join('، ')}</p>}
+      {id === me.id ? button('خلصت تبريري', () => send({ type: 'next' })) : host && <button className="link" onClick={() => send({ type: 'next' })}>إنهاء دقيقته</button>}
+      {ballotList}
     </>;
   } else if (m.step === 'votes') {
     title = 'نتيجة التصويت';
-    body = <><ul className="rows">{m.tally.map(([id, n]) => <li key={id ?? 'skip'}><span className="grow">{id ? name(id) : 'تخطي'}</span><strong>{n}</strong></li>)}</ul>
-      <p className="verdict">{text(m.verdict)}</p>{hostNext('متابعة')}</>;
+    body = <><p className="verdict">{text(m.verdict)}</p>
+      <ul className="rows">{m.tally.map(([id, n]) => <li key={id ?? 'skip'}><span className="grow">{choice(id)}</span><strong>{n}</strong></li>)}</ul>
+      {ballotList}{hostNext('متابعة')}</>;
   } else {
     title = winText[m.result!];
     body = <>

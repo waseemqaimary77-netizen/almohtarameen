@@ -88,7 +88,6 @@ function matchView(m: Match, me: string) {
   return {
     ...m, night,
     players: m.players.map(p => end || p.id === me || (mafia && isMafia(p.role)) ? p : { ...p, role: 'citizen' }),
-    votes: Object.fromEntries(Object.keys(m.votes).map(k => [k, k === me ? m.votes[k] : null])),
     lastSave: mine?.role === 'doctor' ? m.lastSave : undefined,
     shotUsed: mine?.role === 'sniper' ? m.shotUsed : false,
     stats: end ? m.stats : { victims: 0, saves: 0, right: 0 },
