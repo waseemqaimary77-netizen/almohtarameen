@@ -15,4 +15,6 @@ export const seedMembers: Member[] = [
   { id: 'rouhi', name: 'روحي أبو هدوان', title: '', bio: '' },
   { id: 'hashem', name: 'أحمد هاشم', title: '', bio: '' },
   { id: 'bilal', name: 'بلال كرد', title: '', bio: '' },
+  { id: 'yaman', name: 'يامن مصري', title: '', bio: '' },
+  { id: 'naseem', name: 'نسيم دويك', title: '', bio: '' },
 ];
