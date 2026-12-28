@@ -1,6 +1,7 @@
 /** شاشة المباراة: كل لاعب يرى من جهازه ما يخص دوره فقط. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Avatar, Icon, roleIcon } from '../components/art';
+import { LeaveButton } from '../components/ui';
 import { act, leaveRoom, startMatch, toLobby, useDb } from '../backend/api';
 import type { Room } from '../backend/types';
 import type { Member } from '../data/members';
@@ -202,7 +203,7 @@ export function MatchScreen({ room, me, ops }: { room: Room; me: Member; ops?: M
       <h2 key={title} className="headline">{title}</h2>
       {my && !my.alive && m.step !== 'end' && <p className="muted">خرجت من اللعبة، وتتابع كمتفرج.</p>}
       {body}
-      <button className="link" onClick={o.leave}>مغادرة المباراة</button>
+      <LeaveButton label="مغادرة المباراة" question="متأكد بدك تطلع؟" note="إذا طلعت ما بتقدر ترجع قبل ما تخلص اللعبة." onLeave={o.leave} />
     </main>
   );
 }

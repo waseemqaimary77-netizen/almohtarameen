@@ -11,7 +11,8 @@ import { Home, Profile } from './screens/Home';
 import { Lobby } from './screens/Room';
 
 const SEEN = 'wad-intro';
-const seen = () => { try { return !!sessionStorage.getItem(SEEN); } catch { return false; } };
+const INSIDE = 'wad-in-room';
+const seen = () => { try { return !!(sessionStorage.getItem(SEEN) || localStorage.getItem(INSIDE)); } catch { return false; } };
 
 export default function App() {
   const [intro, setIntro] = useState(() => !seen());
@@ -40,6 +41,11 @@ function Shell() {
     window.addEventListener('online', f); window.addEventListener('offline', f);
     return () => { window.removeEventListener('online', f); window.removeEventListener('offline', f); };
   }, []);
+  const inside = !!me && db.rooms.some(r => r.playerIds.includes(me.id));
+  useEffect(() => {
+    if (!db.loaded) return;
+    try { if (inside) localStorage.setItem(INSIDE, '1'); else localStorage.removeItem(INSIDE); } catch { /* بلا تخزين */ }
+  }, [db.loaded, inside]);
   useEffect(() => { window.scrollTo(0, 0); if (me) setPicked(null); else setView('home'); }, [entered, picked, view, me?.id]);
 
   if (!db.loaded) return <main className="page narrow center"><Logo size={96} /><p role="status">{db.error || 'جار التحميل…'}</p></main>;

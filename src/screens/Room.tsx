@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ErrorText, useAction } from '../components/ui';
+import { ErrorText, LeaveButton, useAction } from '../components/ui';
 import { Avatar, Icon, roleIcon } from '../components/art';
 import { leaveRoom, setCategory, startMatch, updateRoom, useDb } from '../backend/api';
 import type { Room } from '../backend/types';
@@ -84,7 +84,7 @@ export function Lobby({ room, me }: { room: Room; me: Member }) {
         {host && <button className="btn gold wide big" disabled={busy || errors.length > 0} onClick={() => run(() => startMatch(room.code, me.id))}>بدء اللعبة</button>}
         {!host && <p className="waiting">ننتظر المضيف ليبدأ اللعبة</p>}
         <ErrorText>{error}</ErrorText>
-        <button className="link" onClick={() => leaveRoom(me.id)}>مغادرة الغرفة</button>
+        <LeaveButton label="مغادرة الغرفة" question="متأكد بدك تطلع من الغرفة؟" note="بتقدر ترجع برمز الغرفة إذا اللعبة ما بدأت." onLeave={() => leaveRoom(me.id)} />
       </div>
     </main>
   );

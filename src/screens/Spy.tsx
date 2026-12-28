@@ -1,6 +1,7 @@
 /** شاشة «مين برا السالفة»: البطاقة، الأسئلة بالدور، التصويت، تخمين الكلمة، ثم النقاط. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Avatar, Icon } from '../components/art';
+import { LeaveButton } from '../components/ui';
 import { actSpy, leaveRoom, toLobby, useDb } from '../backend/api';
 import type { Room } from '../backend/types';
 import type { Member } from '../data/members';
@@ -145,7 +146,7 @@ export function SpyScreen({ room, me, ops }: { room: Room; me: Member; ops?: Spy
       {m.step !== 'cards' && m.step !== 'result' && m.step !== 'end' && playing && (
         <details className="peek"><summary>ذكّرني ببطاقتي</summary><p>{secret ? 'أنت برا السالفة' : m.word}</p></details>
       )}
-      <button className="link" onClick={o.leave}>مغادرة اللعبة</button>
+      <LeaveButton label="مغادرة اللعبة" question="متأكد بدك تطلع؟" note="إذا طلعت ما بتقدر ترجع قبل ما تخلص اللعبة." onLeave={o.leave} />
     </main>
   );
 }
