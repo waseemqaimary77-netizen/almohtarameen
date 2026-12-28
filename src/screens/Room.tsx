@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { ErrorText, LeaveButton, useAction } from '../components/ui';
 import { Avatar, Icon, roleIcon } from '../components/art';
-import { leaveRoom, setCategory, setDecoy, startMatch, updateRoom, useDb } from '../backend/api';
+import { leaveRoom, setCategory, setDecoy, setStand, startMatch, updateRoom, useDb } from '../backend/api';
 import type { Room } from '../backend/types';
 import type { Member } from '../data/members';
 import { checkBalance, optionalRoles } from '../game/balance';
 import { spyCategories, type SpyChoice } from '../data/spyWords';
 import { SPY_MIN } from '../game/spy';
 import { games } from '../data/games';
+import { standDefaults } from '../game/stand';
+import { StandOptions } from './StandSettings';
 
 export function Lobby({ room, me }: { room: Room; me: Member }) {
   const db = useDb();
@@ -16,10 +18,11 @@ export function Lobby({ room, me }: { room: Room; me: Member }) {
   const host = room.hostId === me.id;
   const s = room.settings;
   const count = room.playerIds.length;
-  const spy = room.game !== 'mafia';
+  const spy = room.game === 'spy' || room.game === 'impostor';
+  const stand = room.game === 'stand';
   const gameName = games.find(g => g.id === room.game)!.name;
-  const min = spy ? SPY_MIN : 5;
-  const { errors, warnings } = spy ? { errors: count < SPY_MIN ? ['تحتاج اللعبة 3 لاعبين على الأقل.'] : [], warnings: [] as string[] } : checkBalance(count, s);
+  const min = spy || stand ? SPY_MIN : 5;
+  const { errors, warnings } = spy || stand ? { errors: count < SPY_MIN ? ['تحتاج اللعبة 3 لاعبين على الأقل.'] : [], warnings: [] as string[] } : checkBalance(count, s);
   const category = room.category ?? 'random';
   const link = `${location.origin}/?room=${room.code}`;
   const copy = (t: string, ok: string) => navigator.clipboard.writeText(t).then(() => setNote(ok), () => setNote('انسخ الرمز يدوياً'));
@@ -64,7 +67,11 @@ export function Lobby({ room, me }: { room: Room; me: Member }) {
           </ul>
         </section>
         <section>
-          {spy ? <>
+          {stand ? <>
+            <h3 className="section">إعدادات اللعبة</h3>
+            <StandOptions value={room.standSettings ?? standDefaults} disabled={!host} onChange={v => setStand(room.code, v)} />
+            <p className="muted">عرفت صاحب الإجابة: نقطة. إجابتك وما حدا عرفك: نقطتين.</p>
+          </> : spy ? <>
             <h3 className="section">السالفة</h3>
             <div className="cats">{([['random', 'عشوائي'], ...Object.entries(spyCategories).map(([k, c]) => [k, c.name])] as [SpyChoice, string][]).map(([k, label]) =>
               <button key={k} className="btn wide" aria-pressed={category === k} disabled={!host} onClick={() => setCategory(room.code, k)}>{label}</button>)}

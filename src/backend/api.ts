@@ -5,6 +5,7 @@ import type { Member } from '../data/members';
 import type { Announcement } from '../data/announcements';
 import type { RoleSettings } from '../game/balance';
 import type { Action } from '../game/match';
+import type { StandAction, StandSettings } from '../game/stand';
 import type { SpyAction } from '../game/spy';
 import type { SpyChoice } from '../data/spyWords';
 import type { GameId } from '../data/games';
@@ -44,6 +45,7 @@ async function call(op: string, args: Record<string, unknown> = {}) {
       if (r.match.deadline) r.match.deadline += skew;
       if (r.match.say) r.match.say.at += skew;
     }
+    for (const r of out.view.rooms) if (r.stand?.deadline) r.stand.deadline += skew;
     db = { ...out.view, loaded: true, error: '' };
     emit();
   }
@@ -55,7 +57,7 @@ let polling = false;
 async function poll() {
   if (!polling && !document.hidden) { polling = true; await quiet(call('state')); polling = false; }
   const mine = session && db.rooms.find(r => r.playerIds.includes(session!.memberId));
-  setTimeout(poll, mine?.match || mine?.spy ? 1500 : session ? 3000 : 8000);
+  setTimeout(poll, mine?.match || mine?.spy || mine?.stand ? 1500 : session ? 3000 : 8000);
 }
 void poll();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void quiet(call('state')); });
@@ -76,6 +78,9 @@ export const act = (code: string, _actor: string, action: Action) => quiet(call(
 export const actSpy = (code: string, action: SpyAction) => quiet(call('act', { code, action }));
 export const setCategory = (code: string, category: SpyChoice) => quiet(call('setCategory', { code, category }));
 export const setDecoy = (code: string, on: boolean) => quiet(call('setDecoy', { code, on }));
+
+export const actStand = (code: string, action: StandAction) => quiet(call('act', { code, action }));
+export const setStand = (code: string, settings: StandSettings) => quiet(call('setStand', { code, settings }));
 
 export const approve = (id: string) => call('approve', { id });
 export const ban = (id: string) => call('ban', { id });

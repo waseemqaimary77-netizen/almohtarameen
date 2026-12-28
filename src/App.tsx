@@ -7,6 +7,7 @@ import { Admin } from './screens/Admin';
 import { Auth, MustChange, Pending, Select, Welcome } from './screens/Entry';
 import { MatchScreen } from './screens/Match';
 import { SpyScreen } from './screens/Spy';
+import { StandScreen } from './screens/Stand';
 import { Home, Profile } from './screens/Home';
 import { Lobby } from './screens/Room';
 
@@ -59,7 +60,7 @@ function Shell() {
   else if (account.mustChange) screen = <MustChange member={me} />;
   else {
     const room = db.rooms.find(r => r.playerIds.includes(me.id));
-    const playing = !!(room?.match || room?.spy);
+    const playing = !!(room?.match || room?.spy || room?.stand);
     screen = <>
       {!(view === 'home' && playing) && <header className="topbar">
         <button className="brand" onClick={() => setView('home')}><Logo size={36} /><span>الواد</span></button>
@@ -70,6 +71,7 @@ function Shell() {
           : view === 'profile' ? <Profile me={me} onLogout={() => { setPicked(null); logout(); }} />
           : room?.match ? <MatchScreen room={room} me={me} />
           : room?.spy ? <SpyScreen room={room} me={me} />
+          : room?.stand ? <StandScreen room={room} me={me} />
           : room ? <Lobby room={room} me={me} /> : <Home me={me} onDemo={() => setDemo(true)} />}
       </div>
       {!(view === 'home' && playing) && <nav className="tabbar">

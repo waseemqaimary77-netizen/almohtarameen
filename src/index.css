@@ -157,3 +157,15 @@ details.panel { margin-block: 1.25rem .75rem; } summary { font-weight: 700; }
 .words .pick { justify-content: center; min-height: 3.6rem; font-weight: 700; font-size: 1.1rem; }
 .peek { width: 100%; text-align: center; color: var(--muted); margin-top: .75rem; } .peek p { font-size: 1.3rem; color: var(--gold2); }
 .cats { display: flex; flex-direction: column; gap: .5rem; } .cats .btn[aria-pressed=true] { border-color: var(--gold); background: #cfae6626; }
+
+/* صاحب الموقف */
+.situation { width: 100%; padding: 1.4rem 1.1rem; font-size: 1.4rem; font-weight: 700; line-height: 1.7; border: 3px solid var(--bronze); border-radius: 22px; background: var(--kufiya) top / 24px 14px repeat-x, var(--kufiya) bottom / 24px 14px repeat-x, radial-gradient(120% 80% at 50% 30%, #241c14, #0e0d0c 75%); color: var(--stone); box-shadow: var(--shadow); }
+.situation.small { font-size: 1rem; padding: 1.1rem .9rem; }
+.quote { width: 100%; padding: 1.2rem 1rem; font-size: 1.45rem; font-weight: 700; line-height: 1.7; background: #ecd9b6; color: #1b140d; border-radius: 18px; border-inline-start: 8px solid #a32d26; overflow-wrap: anywhere; }
+.quote.small { font-size: 1.05rem; }
+.answer textarea { resize: vertical; font-size: 1.1rem; text-align: start; }
+.clock { min-width: 4.2rem; padding: .2rem .8rem; border: 2px solid var(--bronze); border-radius: 999px; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--stone); }
+.clock.low { border-color: #ff6b5e; color: #ff6b5e; }
+.winners { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+.recap { width: 100%; text-align: start; } .recap p { margin-block: .75rem; overflow-wrap: anywhere; }
+.timer-row { display: grid; grid-template-columns: 1fr 9rem; align-items: center; gap: .75rem; margin-block: .5rem; }

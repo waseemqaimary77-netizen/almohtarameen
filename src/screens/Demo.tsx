@@ -10,10 +10,12 @@ import { isMafia, killer, random } from '../game/engine';
 import { apply, needsTick, newMatch, tick, type Action, type Match } from '../game/match';
 import { MatchScreen } from './Match';
 import { SpyDemo } from './SpyDemo';
+import { StandDemo } from './StandDemo';
 
 export function Demo({ me, onExit }: { me: Member; onExit: () => void }) {
-  const [game, setGame] = useState<'mafia' | 'spy' | 'impostor' | 'decoy' | null>(null);
+  const [game, setGame] = useState<'mafia' | 'spy' | 'impostor' | 'decoy' | 'stand' | null>(null);
   if (game === 'mafia') return <MafiaDemo me={me} onExit={onExit} />;
+  if (game === 'stand') return <StandDemo me={me} onExit={onExit} />;
   if (game) return <SpyDemo me={me} onExit={onExit} options={{ mode: game === 'spy' ? 'spy' : 'impostor', hidden: game === 'decoy' }} />;
   return (
     <main className="page narrow">
@@ -24,6 +26,7 @@ export function Demo({ me, onExit }: { me: Member; onExit: () => void }) {
         <button className="btn gold wide big" onClick={() => setGame('spy')}>مين برا السالفة</button>
         <button className="btn gold wide big" onClick={() => setGame('impostor')}>أمبوستر الكلمة</button>
         <button className="btn wide" onClick={() => setGame('decoy')}>أمبوستر الكلمة بكلمة مختلفة</button>
+        <button className="btn gold wide big" onClick={() => setGame('stand')}>صاحب الموقف</button>
         <button className="link" onClick={onExit}>رجوع</button>
       </div>
     </main>

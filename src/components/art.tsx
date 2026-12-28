@@ -14,6 +14,7 @@ export const Avatar = ({ member, size = 48 }: { member: Member; size?: number })
 const paths = {
   mafia: 'M6 30h36M11 30l4-18q9-6 18 0l4 18M13 24h22M14 39a4 4 0 108 0 4 4 0 10-8 0M26 39a4 4 0 108 0 4 4 0 10-8 0M22 38h4',
   spy: 'M8 8h32v24H22l-10 9v-9H8zM19 17q5-6 10 0 0 4-5 5v3M24 29v.5',
+  stand: 'M8 9h32v23H22l-9 8v-8H8zM20 17a4 4 0 1 1 5 4v3M25 28v.5',
   impostor: 'M7 12h15v24H7zM26 12h15v24H26zM11 19h7M11 26h7M30 19l7 10M37 19l-7 10',
   doctor: 'M19 8h10v11h11v10H29v11H19V29H8V19h11z',
   silencer: 'M10 18h8l10-9v30l-10-9h-8zM34 19l10 10M44 19L34 29',
@@ -32,5 +33,5 @@ const paths = {
 export type IconName = keyof typeof paths;
 export const Icon = ({ name, size = 24 }: { name: IconName; size?: number }) =>
   <svg viewBox="0 0 48 48" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
-export const GameIcon = ({ name }: { name: 'mafia' | 'spy' | 'impostor' }) => <Icon name={name} size={34} />;
+export const GameIcon = ({ name }: { name: 'mafia' | 'spy' | 'impostor' | 'stand' }) => <Icon name={name} size={34} />;
 export const roleIcon: Record<Role, IconName> = { sheikh: 'mafia', doctor: 'doctor', silencer: 'silencer', spy: 'eye', joker: 'joker', detective: 'detective', sniper: 'sniper', citizen: 'citizen' };
