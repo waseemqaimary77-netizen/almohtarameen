@@ -36,7 +36,7 @@ details.panel { margin-block: 1.25rem .75rem; } summary { font-weight: 700; }
 .emblem { display: block; width: 100%; height: auto; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
 .welcome { min-height: 100svh; display: flex; align-items: center; justify-content: center; animation: rise .8s ease both; }
 .welcome > div { width: 100%; max-width: 30rem; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.5rem 1.5rem calc(2rem + env(safe-area-inset-bottom)); gap: .5rem; }
-.welcome .btn { max-width: 24rem; } .motto { color: var(--gold2); font-size: 1.05rem; margin-bottom: 1.25rem; }
+.welcome .btn { max-width: 24rem; } .motto { color: #fff; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: clamp(1.25rem, 5.8vw, 1.6rem); line-height: 1.7; text-shadow: 0 2px 4px #000; margin-bottom: 1.25rem; }
 .banner, .hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .banner .emblem, .hero .emblem { max-width: 20rem; margin-bottom: .25rem; }
 .banner h2, .hero h2 { font-size: 1.9rem; margin: 0; } .hero p { line-height: 1.2; color: var(--gold); }
@@ -46,15 +46,15 @@ details.panel { margin-block: 1.25rem .75rem; } summary { font-weight: 700; }
 .splash > * { position: relative; }
 .splash-city { position: absolute !important; inset: 0; background-size: cover; background-position: 88% center; opacity: 0; filter: blur(3px) brightness(.55); -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
 .splash-logo { width: min(100%, 30rem); height: auto; opacity: 0; -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent); mask-image: radial-gradient(closest-side, #000 70%, transparent); }
-.splash-words p { opacity: 0; font-family: 'Reem Kufi', 'IBM Plex Sans Arabic', sans-serif; font-size: 1.45rem; line-height: 1.8; }
-.splash .s1 { color: var(--gold2); font-size: 1.7rem; margin-bottom: .5rem; } .splash .s3 { color: #e05a4f; font-weight: 700; }
+.splash-words p { opacity: 0; font-family: 'IBM Plex Sans Arabic', sans-serif; font-weight: 700; font-size: clamp(1.7rem, 8vw, 2.2rem); line-height: 1.6; color: #fff; text-shadow: 0 2px 4px #000, 0 0 18px #000; }
+.splash .s1 { color: var(--gold2); font-size: clamp(1.4rem, 6.5vw, 1.8rem); margin-bottom: .75rem; } .splash .s3 { color: #ff6b5e; }
 .splash-bar { width: min(60%, 14rem); height: 3px; border-radius: 3px; background: linear-gradient(var(--gold), var(--gold)) right / 0% 100% no-repeat #ffffff14; }
 .splash-skip { position: absolute !important; bottom: calc(1rem + env(safe-area-inset-bottom)); animation: rise .5s both; }
 .go .splash-city { animation: city 7s ease forwards; }
 .go .splash-logo { animation: emblem 2s cubic-bezier(.2,.8,.2,1) .2s forwards; }
 .go .s1 { animation: word 1s ease 2.2s forwards; } .go .s2 { animation: word 1s ease 3.6s forwards; } .go .s3 { animation: word 1s ease 4.8s forwards; }
 .go .splash-bar { animation: bar 7s linear forwards; }
-@keyframes city { from { opacity: 0; transform: scale(1.18); } 25% { opacity: .7; } to { opacity: .8; transform: scale(1); } }
+@keyframes city { from { opacity: 0; transform: scale(1.18); } 25% { opacity: .35; } to { opacity: .4; transform: scale(1); } }
 @keyframes emblem { from { opacity: 0; transform: scale(1.25); filter: blur(12px) brightness(.4); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes word { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes bar { to { background-size: 100% 100%; } }

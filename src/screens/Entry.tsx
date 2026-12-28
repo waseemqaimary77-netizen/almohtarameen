@@ -10,7 +10,7 @@ export function Welcome({ onEnter, onDemo }: { onEnter: () => void; onDemo: () =
     <main className="welcome">
       <div>
         <img className="emblem" src={emblem} alt="الواد المحترمين" />
-        <p className="motto">دخولك بإرادتك، خروجك مش بإيدك</p>
+        <p className="motto">دخولك بإرادتك،<br />خروجك مش بإيدك</p>
         <button className="btn gold wide big" onClick={onEnter}>ادخل الديوان</button>
         <button className="link" onClick={onDemo}>جرّب اللعبة بدون حساب</button>
       </div>
