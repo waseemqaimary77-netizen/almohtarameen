@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getSession, logout, useDb } from './backend/api';
-import { Avatar, Logo } from './components/art';
+import { Avatar, Icon, Logo, type IconName } from './components/art';
 import { Admin } from './screens/Admin';
 import { Auth, MustChange, Pending, Select, Welcome } from './screens/Entry';
 import { MatchScreen } from './screens/Match';
@@ -36,20 +36,20 @@ export default function App() {
   else {
     const room = db.rooms.find(r => r.playerIds.includes(me.id));
     screen = <>
-      <header className="topbar">
-        <button className="brand" onClick={() => setView('home')}><Logo size={34} /><span>المحترمين</span></button>
-        <button className="me" onClick={() => setView('profile')} aria-label="الملف الشخصي">
-          <Avatar member={me} size={36} /><span><strong>{me.name}</strong>{me.title && <small>{me.title}</small>}</span>
-        </button>
-        <nav>
-          {account.admin && <button onClick={() => setView('admin')}>الإدارة</button>}
-          <button onClick={() => { setPicked(null); logout(); }}>خروج</button>
-        </nav>
-      </header>
-      {view === 'admin' && account.admin ? <Admin />
-        : view === 'profile' ? <Profile me={me} onBack={() => setView('home')} />
-        : room?.match ? <MatchScreen room={room} me={me} />
-        : room ? <Lobby room={room} me={me} /> : <Home me={me} />}
+      {!(view === 'home' && room?.match) && <header className="topbar">
+        <button className="brand" onClick={() => setView('home')}><Logo size={36} /><span>المحترمين</span></button>
+        <button className="me" onClick={() => setView('profile')} aria-label="الملف الشخصي"><Avatar member={me} size={38} /></button>
+      </header>}
+      <div key={view + (room?.code ?? '')} className={room?.match && view === 'home' ? '' : 'with-tabs'}>
+        {view === 'admin' && account.admin ? <Admin />
+          : view === 'profile' ? <Profile me={me} onLogout={() => { setPicked(null); logout(); }} />
+          : room?.match ? <MatchScreen room={room} me={me} />
+          : room ? <Lobby room={room} me={me} /> : <Home me={me} />}
+      </div>
+      {!(view === 'home' && room?.match) && <nav className="tabbar">
+        {([['home', 'home', room ? 'الغرفة' : 'الرئيسية'], ['profile', 'user', 'حسابي'], ...(account.admin ? [['admin', 'admin', 'الإدارة']] : [])] as [typeof view, IconName, string][]).map(([v, icon, label]) =>
+          <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}><Icon name={icon} />{label}</button>)}
+      </nav>}
     </>;
   }
   return <>{db.error && <p className="offline" role="alert">{db.error}</p>}{session && !account && <p className="offline" role="status">انتهت جلستك: دخل الحساب من مكان آخر أو أوقفه المشرف.</p>}{!online && <p className="offline" role="status">انقطع الإنترنت. سنعيد الاتصال تلقائياً.</p>}{screen}</>;

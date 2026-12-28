@@ -1,6 +1,6 @@
 /** شاشة المباراة: كل لاعب يرى من جهازه ما يخص دوره فقط. */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Avatar } from '../components/art';
+import { Avatar, Icon, roleIcon } from '../components/art';
 import { act, leaveRoom, startMatch, toLobby, useDb } from '../backend/api';
 import type { Room } from '../backend/types';
 import type { Member } from '../data/members';
@@ -36,6 +36,15 @@ export function MatchScreen({ room, me }: { room: Room; me: Member }) {
 
   useEffect(() => { const t = setInterval(() => { setNow(Date.now()); }, 500); return () => clearInterval(t); }, []);
   useEffect(() => { setChosen(''); window.scrollTo(0, 0); }, [m.step, m.round, m.turn]);
+  // اهتزاز عندما يأتي دورك، وإبقاء الشاشة مضاءة أثناء المباراة
+  const myTurn = m.step === 'talk' && m.order[m.turn] === me.id;
+  useEffect(() => { if (myTurn) navigator.vibrate?.([120, 60, 120]); }, [myTurn]);
+  useEffect(() => {
+    let lock: { release(): Promise<void> } | undefined;
+    const take = () => (navigator as any).wakeLock?.request('screen').then((l: typeof lock) => { lock = l; }).catch(() => {});
+    take(); document.addEventListener('visibilitychange', take);
+    return () => { document.removeEventListener('visibilitychange', take); void lock?.release(); };
+  }, []);
   useEffect(() => { if (m.step === 'cards') { setOpen(false); playSound('gameStart'); } }, [m.step]);
 
   const button = (label: string, f: () => void, disabled = false) => <button className="btn gold wide" disabled={disabled} onClick={f}>{label}</button>;
@@ -51,20 +60,41 @@ export function MatchScreen({ room, me }: { room: Room; me: Member }) {
   );
   const hostNext = (label: string) => host ? button(label, () => send({ type: 'next' })) : <p className="muted">ننتظر المضيف.</p>;
 
+  const table = (center: ReactNode) => (
+    <ul className="table" data-many={m.players.length > 9 || undefined}>
+      {m.players.map((p, i) => {
+        const a = (i / m.players.length) * 2 * Math.PI + Math.PI / 2;
+        const ready = m.step === 'cards' && m.ready.includes(p.id);
+        return (
+          <li key={p.id} className={[p.alive ? '' : 'dead', ready ? 'ready' : ''].join(' ')} style={{ left: `${50 + 41 * Math.cos(a)}%`, top: `${50 + 41 * Math.sin(a)}%` }}>
+            <Avatar member={member(p.id)} size={44} /><small>{p.id === me.id ? 'أنت' : name(p.id).split(' ')[0] === 'أحمد' ? name(p.id) : name(p.id).split(' ')[0]}</small>
+          </li>
+        );
+      })}
+      <li className="middle">{center}</li>
+    </ul>
+  );
+
   let title = '', body: ReactNode = null, night = false;
   const sleeping = <p className="muted">عيناك مغمضتان. انتظر.</p>;
   const mine = (r: Role) => my?.alive && my.role === r;
 
   if (m.step === 'cards') {
-    const [rn, rd, rp] = roles[my?.role ?? 'citizen'];
+    const role = my?.role ?? 'citizen';
+    const [rn, rd, rp] = roles[role];
+    const left = Math.max(0, Math.ceil((m.deadline - now) / 1000));
     title = 'بطاقتك السرية';
     body = <>
-      <p className="muted">تبدأ الجولة خلال {Math.max(0, Math.ceil((m.deadline - now) / 1000))} ثانية</p>
-      <ul className="rows">{m.players.map(p => <li key={p.id}><Avatar member={member(p.id)} size={38} /><span className="grow">{name(p.id)}</span><span className={m.ready.includes(p.id) ? 'status on' : 'status'}>{m.ready.includes(p.id) ? 'مستعد' : 'يقرأ'}</span></li>)}</ul>
-      {!open ? button('افتح بطاقتك', () => setOpen(true)) : <section className="idcard">
-        <h2>{rn}</h2><p>{rd}</p><p className="muted">{rp}</p>
-        {button(m.ready.includes(me.id) ? 'أنت مستعد' : 'فهمت، أنا مستعد', () => send({ type: 'ready' }), m.ready.includes(me.id))}
-      </section>}
+      {table(<><b className="count">{left}</b><small>ثانية</small></>)}
+      <div className={open ? 'flip open' : 'flip'}>
+        <div>
+          <button className="face back" onClick={() => setOpen(true)} disabled={open}><Icon name="eye" size={48} /><span>افتح بطاقتك</span><small>لا تخلّي حدا يشوف شاشتك</small></button>
+          <section className={isMafia(role) ? 'face front bad' : role === 'joker' ? 'face front odd' : 'face front'} aria-hidden={!open}>
+            {open && <><Icon name={roleIcon[role]} size={56} /><h2>{rn}</h2><p>{rd}</p><p className="muted">{rp}</p>
+              {button(m.ready.includes(me.id) ? 'أنت مستعد' : 'فهمت، أنا مستعد', () => send({ type: 'ready' }), m.ready.includes(me.id))}</>}
+          </section>
+        </div>
+      </div>
     </>;
   } else if (m.step === 'mafia') {
     night = true; title = 'المافيا، افتحوا أعينكم';
@@ -101,7 +131,7 @@ export function MatchScreen({ room, me }: { room: Room; me: Member }) {
     title = id === me.id ? 'دورك في الكلام' : 'دور الكلام';
     body = <>
       {m.night.silence === me.id && my?.alive && <p className="error">أنت مسكوت، لا تستطيع الكلام هذه الجولة.</p>}
-      <Avatar member={member(id)} size={110} /><h2>{name(id)}</h2>{member(id).title && <p className="title">{member(id).title}</p>}
+      <span className={id === me.id ? 'spot mine' : 'spot'}><Avatar member={member(id)} size={128} /></span><h2 className="bigname">{name(id)}</h2>{member(id).title && <p className="title">{member(id).title}</p>}
       {id === me.id ? button('جاهز', () => send({ type: 'next' })) : <><p className="muted">يتكلم على Discord.</p>{host && <button className="link" onClick={() => send({ type: 'next' })}>تخطي دوره</button>}</>}
       <small>{m.turn + 1} من {m.order.length}</small>
     </>;
@@ -120,6 +150,7 @@ export function MatchScreen({ room, me }: { room: Room; me: Member }) {
   } else {
     title = winText[m.result!];
     body = <>
+      <div className={`winner ${m.result}`}><Icon name={m.result === 'mafia' ? 'mafia' : m.result === 'joker' ? 'joker' : 'sun'} size={72} /></div>
       <ul className="rows">{m.players.map(p => <li key={p.id}><Avatar member={member(p.id)} size={38} /><span className="grow"><strong>{name(p.id)}</strong><small>{roles[p.role][0]}</small></span><span className={p.alive ? 'status on' : 'status'}>{p.alive ? 'نجا' : 'خرج'}</span></li>)}</ul>
       <p>الجولات: {m.round}. ضحايا المافيا: {m.stats.victims}. أصوات على المافيا: {m.stats.right}. إنقاذات الدكتور: {m.stats.saves}.</p>
       {host ? <>{button('العب مرة أخرى', () => startMatch(room.code, me.id))}<button className="btn wide" onClick={() => toLobby(room.code, me.id)}>تغيير الشخصيات</button></> : <p className="muted">ننتظر المضيف.</p>}
@@ -130,7 +161,8 @@ export function MatchScreen({ room, me }: { room: Room; me: Member }) {
   return (
     <main className={night ? 'match night' : 'match'}>
       <div className="wad" aria-live="polite">{bubble && <p key={bubble.at}><b>مذيع الواد</b>{bubble.text}</p>}</div>
-      <h2>{title}</h2>
+      <p className="phase"><Icon name={night ? 'moon' : 'sun'} size={16} />{m.step === 'cards' ? 'توزيع الأدوار' : `${night ? 'الليلة' : 'النهار'} ${m.round}`}<span>الأحياء {alive.length}</span></p>
+      <h2 key={title} className="headline">{title}</h2>
       {my && !my.alive && m.step !== 'end' && <p className="muted">خرجت من اللعبة، وتتابع كمتفرج.</p>}
       {body}
       <button className="link" onClick={() => leaveRoom(me.id)}>مغادرة المباراة</button>

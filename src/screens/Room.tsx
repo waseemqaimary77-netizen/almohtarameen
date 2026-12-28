@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ErrorText, useAction } from '../components/ui';
-import { Avatar } from '../components/art';
+import { Avatar, Icon, roleIcon } from '../components/art';
 import { leaveRoom, startMatch, updateRoom, useDb } from '../backend/api';
 import type { Room } from '../backend/types';
 import type { Member } from '../data/members';
@@ -8,62 +8,70 @@ import { checkBalance, optionalRoles } from '../game/balance';
 
 export function Lobby({ room, me }: { room: Room; me: Member }) {
   const db = useDb();
-  const [copied, setCopied] = useState('');
+  const [note, setNote] = useState('');
   const { busy, error, run } = useAction();
   const host = room.hostId === me.id;
   const s = room.settings;
-  const { errors, warnings } = checkBalance(room.playerIds.length, s);
-  const copy = () => navigator.clipboard.writeText(room.code).then(() => setCopied('تم النسخ'), () => setCopied('انسخ الرمز يدوياً'));
+  const count = room.playerIds.length;
+  const { errors, warnings } = checkBalance(count, s);
+  const link = `${location.origin}/?room=${room.code}`;
+  const copy = (t: string, ok: string) => navigator.clipboard.writeText(t).then(() => setNote(ok), () => setNote('انسخ الرمز يدوياً'));
+  const invite = () => navigator.share
+    ? navigator.share({ title: 'المحترمين', text: `تعال العب مافيا المحترمين. رمز الغرفة ${room.code}`, url: link }).catch(() => {})
+    : copy(link, 'تم نسخ رابط الدعوة');
+  const toggle = (key: keyof typeof s, label: string, desc: string, icon: Parameters<typeof Icon>[0]['name']) => (
+    <label key={key} className={s[key] ? 'toggle on' : 'toggle'}>
+      <span className="badge"><Icon name={icon} /></span>
+      <span className="grow"><strong>{label}</strong><small>{desc}</small></span>
+      <input type="checkbox" role="switch" disabled={!host} checked={s[key]} onChange={e => updateRoom(room.code, me.id, { ...s, [key]: e.target.checked })} />
+    </label>
+  );
   return (
     <main className="page">
-      <section className="keystone">
-        <p>رمز الغرفة</p>
+      <section className="ticket">
+        <small>رمز الغرفة</small>
         <output dir="ltr">{room.code}</output>
-        <button className="btn" onClick={copy}>{copied || 'نسخ الرمز'}</button>
+        <div className="chips">
+          <button onClick={() => copy(room.code, 'تم نسخ الرمز')}>نسخ الرمز</button>
+          <button className="ok" onClick={invite}><Icon name="share" size={18} /> ادعُ الشباب</button>
+        </div>
+        {note && <small role="status">{note}</small>}
       </section>
+
       <div className="home-grid">
-        <section className="panel">
-          <h2>اللاعبون {room.playerIds.length} من {room.max}</h2>
-          <ul className="rows">
+        <section>
+          <h3 className="section">اللاعبون {count} من {room.max}</h3>
+          <ul className="seats">
             {room.playerIds.map(id => {
               const m = db.members.find(x => x.id === id); if (!m) return null;
-              const online = Date.now() - (db.accounts.find(a => a.memberId === id)?.lastSeen ?? 0) < 15000;
+              const online = Date.now() - (db.accounts.find(a => a.memberId === id)?.lastSeen ?? 0) < 20000;
               return (
                 <li key={id}>
-                  <Avatar member={m} size={42} />
-                  <span className="grow"><strong>{m.name}</strong>{id === room.hostId && <small>المضيف</small>}</span>
-                  <span className={online ? 'status on' : 'status'}>{online ? 'متصل' : 'غير متصل'}</span>
+                  <span className={online ? 'ring on' : 'ring'}><Avatar member={m} size={56} /></span>
+                  <strong>{m.name}</strong>
+                  <small>{id === room.hostId ? 'المضيف' : online ? 'متصل' : 'غير متصل'}</small>
                 </li>
               );
             })}
+            {Array.from({ length: Math.max(0, 5 - count) }, (_, i) => <li key={i} className="empty"><span className="ring" /><small>بانتظار لاعب</small></li>)}
           </ul>
         </section>
-        <section className="panel">
-          <h2>الشخصيات</h2>
+        <section>
+          <h3 className="section">الشخصيات</h3>
           <p className="muted">أساسية دائماً: شيخ المافيا (صاحب الواد)، والدكتور (عمر سلهب).</p>
-          {optionalRoles.map(r => (
-            <label key={r.key} className="toggle">
-              <input type="checkbox" disabled={!host} checked={s[r.key]} onChange={e => updateRoom(room.code, me.id, { ...s, [r.key]: e.target.checked })} />
-              <span><strong>{r.name}</strong><small>{r.desc}</small></span>
-            </label>
-          ))}
-          <label className="toggle">
-            <input type="checkbox" disabled={!host} checked={s.doctorSelfHeal} onChange={e => updateRoom(room.code, me.id, { ...s, doctorSelfHeal: e.target.checked })} />
-            <span><strong>الدكتور يحمي نفسه</strong></span>
-          </label>
-          <label className="toggle">
-            <input type="checkbox" disabled={!host} checked={s.announcer ?? true} onChange={e => updateRoom(room.code, me.id, { ...s, announcer: e.target.checked })} />
-            <span><strong>تعليقات مذيع الواد</strong><small>تعليقات نصية ساخرة أثناء المباراة.</small></span>
-          </label>
+          {optionalRoles.map(r => toggle(r.key, r.name, r.desc, roleIcon[r.key]))}
+          {toggle('doctorSelfHeal', 'الدكتور يحمي نفسه', 'يسمح للدكتور باختيار نفسه.', 'doctor')}
+          {toggle('announcer', 'مذيع الواد', 'تعليقات نصية ساخرة أثناء المباراة.', 'moon')}
           {errors.map(t => <p key={t} className="error">{t}</p>)}
           {warnings.map(t => <p key={t} className="warn">{t}</p>)}
         </section>
       </div>
+
       <div className="actions">
         {host && <button className="btn gold wide big" disabled={busy || errors.length > 0} onClick={() => run(() => startMatch(room.code, me.id))}>بدء اللعبة</button>}
-        {!host && <p className="muted">ننتظر المضيف ليبدأ اللعبة.</p>}
+        {!host && <p className="waiting">ننتظر المضيف ليبدأ اللعبة</p>}
         <ErrorText>{error}</ErrorText>
-        <button className="btn danger" onClick={() => leaveRoom(me.id)}>مغادرة الغرفة</button>
+        <button className="link" onClick={() => leaveRoom(me.id)}>مغادرة الغرفة</button>
       </div>
     </main>
   );

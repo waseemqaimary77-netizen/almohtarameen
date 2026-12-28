@@ -9,6 +9,7 @@ export function Welcome({ onEnter }: { onEnter: () => void }) {
   return (
     <main className="welcome" style={{ backgroundImage: `url(${hero})` }}>
       <div>
+        <Logo size={88} />
         <h1>المحترمين</h1>
         <p className="latin" dir="ltr">AL MOHTARAMEEN</p>
         <button className="btn gold wide big" onClick={onEnter}>ادخل الديوان</button>

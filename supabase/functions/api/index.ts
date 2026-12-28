@@ -95,10 +95,22 @@ function matchView(m: Match, me: string) {
     said: [], nextSay: 0,
   };
 }
+function stats(s: State) {
+  const out: Record<string, { played: number; wins: number; survived: number }> = {};
+  for (const g of s.history as { winner: string; players: Match['players'] }[]) {
+    for (const p of g.players) {
+      const x = out[p.id] ??= { played: 0, wins: 0, survived: 0 };
+      const side = p.role === 'joker' ? 'joker' : isMafia(p.role) ? 'mafia' : 'citizens';
+      x.played++; if (side === g.winner) x.wins++; if (p.alive) x.survived++;
+    }
+  }
+  return out;
+}
 function view(s: State, me: Stored | null, token: string, seen: Map<string, number>) {
   const active = !!me && me.status === 'active' && !me.mustChange;
   return {
     members: s.members,
+    stats: active ? stats(s) : {},
     accounts: s.accounts.map(a => ({
       memberId: a.memberId, status: a.status, admin: a.memberId === me?.memberId || me?.admin ? a.admin : false,
       mustChange: a === me ? a.mustChange : false, sessionId: a === me ? token : null, lastSeen: seen.get(a.memberId) ?? 0,
