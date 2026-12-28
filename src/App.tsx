@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { getSession, logout, useDb } from './backend/api';
 import { Avatar, Icon, Logo, type IconName } from './components/art';
 import { Splash } from './screens/Splash';
-import { Demo } from './screens/Demo';
 import { Admin } from './screens/Admin';
 import { Auth, MustChange, Pending, Select, Welcome } from './screens/Entry';
 import { MatchScreen } from './screens/Match';
@@ -28,7 +27,6 @@ export default function App() {
 function Shell() {
   const db = useDb();
   const [entered, setEntered] = useState(false);
-  const [demo, setDemo] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [view, setView] = useState<'home' | 'profile' | 'admin'>('home');
   const [online, setOnline] = useState(navigator.onLine);
@@ -51,9 +49,8 @@ function Shell() {
 
   if (!db.loaded) return <main className="page narrow center"><Logo size={96} /><p role="status">{db.error || 'جار التحميل…'}</p></main>;
   let screen;
-  if (demo) screen = <Demo me={me ?? db.members.find(m => m.id === 'waseem') ?? db.members[0]} onExit={() => setDemo(false)} />;
-  else if (!account || !me) {
-    screen = !entered ? <Welcome onEnter={() => setEntered(true)} onDemo={() => setDemo(true)} />
+  if (!account || !me) {
+    screen = !entered ? <Welcome onEnter={() => setEntered(true)} />
       : picked ? <Auth memberId={picked} onBack={() => setPicked(null)} />
       : <Select onPick={setPicked} />;
   } else if (account.status === 'pending') screen = <Pending member={me} />;
@@ -72,7 +69,7 @@ function Shell() {
           : room?.match ? <MatchScreen room={room} me={me} />
           : room?.spy ? <SpyScreen room={room} me={me} />
           : room?.stand ? <StandScreen room={room} me={me} />
-          : room ? <Lobby room={room} me={me} /> : <Home me={me} onDemo={() => setDemo(true)} />}
+          : room ? <Lobby room={room} me={me} /> : <Home me={me} />}
       </div>
       {!(view === 'home' && playing) && <nav className="tabbar">
         {([['home', 'home', room ? 'الغرفة' : 'الرئيسية'], ['profile', 'user', 'حسابي'], ...(account.admin ? [['admin', 'admin', 'الإدارة']] : [])] as [typeof view, IconName, string][]).map(([v, icon, label]) =>

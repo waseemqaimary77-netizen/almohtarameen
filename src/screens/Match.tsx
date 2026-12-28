@@ -22,7 +22,7 @@ const roles: Record<Role, [string, string, string]> = {
 };
 const winText: Record<Winner, string> = { citizens: 'فاز المواطنون', mafia: 'فازت المافيا', joker: 'فاز الجوكر وحده' };
 
-/** العمليات التي تحتاجها الشاشة، لتعمل مع الخادم أو مع الوضع التجريبي. */
+/** العمليات التي تحتاجها الشاشة. */
 export interface MatchOps { act(a: Action): void; leave(): void; again(): void; lobby(): void; }
 
 export function MatchScreen({ room, me, ops }: { room: Room; me: Member; ops?: MatchOps }) {

@@ -7,7 +7,7 @@ import type { Member } from '../data/members';
 import emblem from '../assets/emblem.jpg';
 import { PasswordForm } from './Entry';
 
-export function Home({ me, onDemo }: { me: Member; onDemo: () => void }) {
+export function Home({ me }: { me: Member }) {
   const db = useDb();
   const [max, setMax] = useState(db.members.length);
   const [code, setCode] = useState('');
@@ -32,11 +32,6 @@ export function Home({ me, onDemo }: { me: Member; onDemo: () => void }) {
         <button className="btn" disabled={busy}>انضمام</button>
       </form>
       <ErrorText>{error}</ErrorText>
-
-      <button className="game trial" onClick={onDemo}>
-        <span className="badge"><Icon name="eye" size={30} /></span>
-        <span className="grow"><strong>الوضع التجريبي</strong><small>العب وحدك مع لاعبين وهميين</small></span>
-      </button>
 
       <h3 className="section">ابدأ غرفة جديدة</h3>
       <div className="stepper">
