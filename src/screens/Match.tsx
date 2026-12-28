@@ -20,8 +20,15 @@ const roles: Record<Role, [string, string, string]> = {
 };
 const winText: Record<Winner, string> = { citizens: 'فاز المواطنون', mafia: 'فازت المافيا', joker: 'فاز الجوكر وحده' };
 
-export function MatchScreen({ room, me }: { room: Room; me: Member }) {
+/** العمليات التي تحتاجها الشاشة، لتعمل مع الخادم أو مع الوضع التجريبي. */
+export interface MatchOps { act(a: Action): void; leave(): void; again(): void; lobby(): void; }
+
+export function MatchScreen({ room, me, ops }: { room: Room; me: Member; ops?: MatchOps }) {
   const db = useDb();
+  const o: MatchOps = ops ?? {
+    act: a => { void act(room.code, me.id, a); }, leave: () => { void leaveRoom(me.id); },
+    again: () => { void startMatch(room.code, me.id); }, lobby: () => { void toLobby(room.code, me.id); },
+  };
   const m = room.match!;
   const [now, setNow] = useState(Date.now());
   const [chosen, setChosen] = useState('');
@@ -32,7 +39,7 @@ export function MatchScreen({ room, me }: { room: Room; me: Member }) {
   const member = (id: string): Member => db.members.find(x => x.id === id) ?? { id, name: 'عضو سابق', title: '', bio: '' };
   const name = (id: string) => member(id).name;
   const text = (t: string) => t.replace(/\{([^}]+)\}/g, (_, id: string) => name(id));
-  const send = (a: Action) => act(room.code, me.id, a);
+  const send = (a: Action) => o.act(a);
 
   useEffect(() => { const t = setInterval(() => { setNow(Date.now()); }, 500); return () => clearInterval(t); }, []);
   useEffect(() => { setChosen(''); window.scrollTo(0, 0); }, [m.step, m.round, m.turn]);
@@ -153,7 +160,7 @@ export function MatchScreen({ room, me }: { room: Room; me: Member }) {
       <div className={`winner ${m.result}`}><Icon name={m.result === 'mafia' ? 'mafia' : m.result === 'joker' ? 'joker' : 'sun'} size={72} /></div>
       <ul className="rows">{m.players.map(p => <li key={p.id}><Avatar member={member(p.id)} size={38} /><span className="grow"><strong>{name(p.id)}</strong><small>{roles[p.role][0]}</small></span><span className={p.alive ? 'status on' : 'status'}>{p.alive ? 'نجا' : 'خرج'}</span></li>)}</ul>
       <p>الجولات: {m.round}. ضحايا المافيا: {m.stats.victims}. أصوات على المافيا: {m.stats.right}. إنقاذات الدكتور: {m.stats.saves}.</p>
-      {host ? <>{button('العب مرة أخرى', () => startMatch(room.code, me.id))}<button className="btn wide" onClick={() => toLobby(room.code, me.id)}>تغيير الشخصيات</button></> : <p className="muted">ننتظر المضيف.</p>}
+      {host ? <>{button('العب مرة أخرى', o.again)}<button className="btn wide" onClick={o.lobby}>تغيير الشخصيات</button></> : <p className="muted">ننتظر المضيف.</p>}
     </>;
   }
 
@@ -165,7 +172,7 @@ export function MatchScreen({ room, me }: { room: Room; me: Member }) {
       <h2 key={title} className="headline">{title}</h2>
       {my && !my.alive && m.step !== 'end' && <p className="muted">خرجت من اللعبة، وتتابع كمتفرج.</p>}
       {body}
-      <button className="link" onClick={() => leaveRoom(me.id)}>مغادرة المباراة</button>
+      <button className="link" onClick={o.leave}>مغادرة المباراة</button>
     </main>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Avatar, GameIcon } from '../components/art';
+import { Avatar, GameIcon, Icon } from '../components/art';
 import { ErrorText, useAction } from '../components/ui';
 import { changePassword, createRoom, joinRoom, useDb } from '../backend/api';
 import { games } from '../data/games';
@@ -7,7 +7,7 @@ import type { Member } from '../data/members';
 import hero from '../assets/hero.jpg';
 import { PasswordForm } from './Entry';
 
-export function Home({ me }: { me: Member }) {
+export function Home({ me, onDemo }: { me: Member; onDemo: () => void }) {
   const db = useDb();
   const [max, setMax] = useState(db.members.length);
   const [code, setCode] = useState('');
@@ -31,6 +31,11 @@ export function Home({ me }: { me: Member }) {
         <button className="btn" disabled={busy}>انضمام</button>
       </form>
       <ErrorText>{error}</ErrorText>
+
+      <button className="game trial" onClick={onDemo}>
+        <span className="badge"><Icon name="eye" size={30} /></span>
+        <span className="grow"><strong>الوضع التجريبي</strong><small>العب وحدك مع لاعبين وهميين</small></span>
+      </button>
 
       <h3 className="section">ابدأ غرفة جديدة</h3>
       <div className="stepper">

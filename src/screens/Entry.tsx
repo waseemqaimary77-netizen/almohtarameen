@@ -5,7 +5,7 @@ import { ErrorText, useAction } from '../components/ui';
 import { changePassword, login, logout, register, useDb } from '../backend/api';
 import type { Member } from '../data/members';
 
-export function Welcome({ onEnter }: { onEnter: () => void }) {
+export function Welcome({ onEnter, onDemo }: { onEnter: () => void; onDemo: () => void }) {
   return (
     <main className="welcome" style={{ backgroundImage: `url(${hero})` }}>
       <div>
@@ -13,6 +13,7 @@ export function Welcome({ onEnter }: { onEnter: () => void }) {
         <h1>المحترمين</h1>
         <p className="latin" dir="ltr">AL MOHTARAMEEN</p>
         <button className="btn gold wide big" onClick={onEnter}>ادخل الديوان</button>
+        <button className="link" onClick={onDemo}>جرّب اللعبة بدون حساب</button>
       </div>
     </main>
   );
