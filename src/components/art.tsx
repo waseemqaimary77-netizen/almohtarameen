@@ -1,8 +1,8 @@
 import type { Member } from '../data/members';
 import type { Role } from '../game/engine';
-import logo from '../assets/logo.jpg';
+import logo from '../assets/mark.jpg';
 
-export const Logo = ({ size = 120 }: { size?: number }) => <img className="logo" src={logo} width={size} height={size} alt="شعار المحترمين" />;
+export const Logo = ({ size = 120 }: { size?: number }) => <img className="logo" src={logo} width={size * 1.5} height={size} alt="شعار الواد" />;
 
 /** صورة رمزية: أول حرف من الاسم، بلون ثابت لكل عضو. */
 export const Avatar = ({ member, size = 48 }: { member: Member; size?: number }) => {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getSession, logout, useDb } from './backend/api';
 import { Avatar, Icon, Logo, type IconName } from './components/art';
+import { Splash } from './screens/Splash';
 import { Demo } from './screens/Demo';
 import { Admin } from './screens/Admin';
 import { Auth, MustChange, Pending, Select, Welcome } from './screens/Entry';
@@ -8,7 +9,20 @@ import { MatchScreen } from './screens/Match';
 import { Home, Profile } from './screens/Home';
 import { Lobby } from './screens/Room';
 
+const SEEN = 'wad-intro';
+const seen = () => { try { return !!sessionStorage.getItem(SEEN); } catch { return false; } };
+
 export default function App() {
+  const [intro, setIntro] = useState(() => !seen());
+  return (
+    <>
+      {intro && <Splash onDone={() => { try { sessionStorage.setItem(SEEN, '1'); } catch { /* بلا تخزين */ } setIntro(false); }} />}
+      <div style={intro ? { display: 'none' } : undefined}><Shell /></div>
+    </>
+  );
+}
+
+function Shell() {
   const db = useDb();
   const [entered, setEntered] = useState(false);
   const [demo, setDemo] = useState(false);
@@ -40,7 +54,7 @@ export default function App() {
     const room = db.rooms.find(r => r.playerIds.includes(me.id));
     screen = <>
       {!(view === 'home' && room?.match) && <header className="topbar">
-        <button className="brand" onClick={() => setView('home')}><Logo size={36} /><span>المحترمين</span></button>
+        <button className="brand" onClick={() => setView('home')}><Logo size={36} /><span>الواد</span></button>
         <button className="me" onClick={() => setView('profile')} aria-label="الملف الشخصي"><Avatar member={me} size={38} /></button>
       </header>}
       <div key={view + (room?.code ?? '')} className={room?.match && view === 'home' ? '' : 'with-tabs'}>

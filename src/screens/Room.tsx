@@ -17,7 +17,7 @@ export function Lobby({ room, me }: { room: Room; me: Member }) {
   const link = `${location.origin}/?room=${room.code}`;
   const copy = (t: string, ok: string) => navigator.clipboard.writeText(t).then(() => setNote(ok), () => setNote('انسخ الرمز يدوياً'));
   const invite = () => navigator.share
-    ? navigator.share({ title: 'المحترمين', text: `تعال العب مافيا المحترمين. رمز الغرفة ${room.code}`, url: link }).catch(() => {})
+    ? navigator.share({ title: 'الواد', text: `تعال على الواد، مافيا المحترمين. رمز الغرفة ${room.code}`, url: link }).catch(() => {})
     : copy(link, 'تم نسخ رابط الدعوة');
   const toggle = (key: keyof typeof s, label: string, desc: string, icon: Parameters<typeof Icon>[0]['name']) => (
     <label key={key} className={s[key] ? 'toggle on' : 'toggle'}>

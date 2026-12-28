@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { Avatar, Logo } from '../components/art';
-import hero from '../assets/hero.jpg';
+import emblem from '../assets/emblem.jpg';
 import { ErrorText, useAction } from '../components/ui';
 import { changePassword, login, logout, register, useDb } from '../backend/api';
 import type { Member } from '../data/members';
 
 export function Welcome({ onEnter, onDemo }: { onEnter: () => void; onDemo: () => void }) {
   return (
-    <main className="welcome" style={{ backgroundImage: `url(${hero})` }}>
+    <main className="welcome">
       <div>
-        <Logo size={88} />
-        <h1>المحترمين</h1>
-        <p className="latin" dir="ltr">AL MOHTARAMEEN</p>
+        <img className="emblem" src={emblem} alt="الواد المحترمين" />
+        <p className="motto">دخولك بإرادتك، خروجك مش بإيدك</p>
         <button className="btn gold wide big" onClick={onEnter}>ادخل الديوان</button>
         <button className="link" onClick={onDemo}>جرّب اللعبة بدون حساب</button>
       </div>
@@ -23,7 +22,7 @@ export function Select({ onPick }: { onPick: (id: string) => void }) {
   const db = useDb();
   return (
     <main className="page">
-      <header className="banner" style={{ backgroundImage: `url(${hero})` }}><h2>مين أنت؟</h2><p>اختر اسمك من أعضاء المجموعة</p></header>
+      <header className="banner"><img className="emblem" src={emblem} alt="الواد المحترمين" /><h2>مين أنت؟</h2><p className="muted">اختر اسمك من أعضاء المجموعة</p></header>
       <ul className="roster">
         {db.members.map((m, i) => {
           const a = db.accounts.find(x => x.memberId === m.id);
@@ -69,7 +68,7 @@ export function Auth({ memberId, onBack }: { memberId: string; onBack: () => voi
   return (
     <main className="page narrow">
       <section className="idcard">
-        <div className="cover" style={{ backgroundImage: `url(${hero})` }}><Avatar member={member} size={96} /></div>
+        <div className="cover" style={{ backgroundImage: `url(${emblem})` }}><Avatar member={member} size={96} /></div>
         <h2 className="bigname">{member.name}</h2>
         {member.title && <p className="ribbon">{member.title}</p>}
         {member.bio && <p className="muted">{member.bio}</p>}

@@ -15,7 +15,7 @@ button, select, summary { cursor: pointer; font: inherit; } button { touch-actio
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
-.logo { border-radius: 50%; border: 2px solid var(--gold); object-fit: cover; flex: none; box-shadow: 0 0 0 4px #cfae6622; }
+.logo { border-radius: 10px; object-fit: cover; flex: none; border: 1px solid var(--edge); }
 .avatar { flex: none; border-radius: 50%; display: inline-grid; place-items: center; border: 2px solid var(--edge); color: var(--ivory); font-family: 'Reem Kufi', sans-serif; font-weight: 700; line-height: 1; }
 
 .btn { min-height: 3.1rem; padding: .6rem 1.5rem; border: 1px solid var(--edge); border-radius: 16px; background: var(--card2); font-weight: 700; transition: filter .2s, transform .15s; }
@@ -33,13 +33,35 @@ details.panel { margin-block: 1.25rem .75rem; } summary { font-weight: 700; }
 .error, .warn, .offline { border-inline-start: 4px solid var(--red); background: #b23b3226; padding: .6rem .85rem; margin-block: .5rem; border-radius: 10px; text-align: start; }
 .warn { border-color: var(--gold); background: #cfae661c; } .offline { position: sticky; top: 0; z-index: 30; background: var(--red); margin: 0; text-align: center; border-radius: 0; }
 
-.welcome { min-height: 100svh; display: flex; align-items: flex-end; justify-content: center; background-size: cover; background-position: 76% top; animation: rise .8s ease both; }
-.welcome > div { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8rem 1.5rem calc(2rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #0e100ce8 32%, var(--bg)); }
-.welcome .btn { max-width: 24rem; }
-.banner, .hero { height: 13rem; border-radius: 26px; background-size: cover; background-position: 72% 22%; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; padding: 1.1rem; box-shadow: inset 0 -8rem 4rem -2rem #0b0c09, var(--shadow); }
+.emblem { display: block; width: 100%; height: auto; -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
+.welcome { min-height: 100svh; display: flex; align-items: center; justify-content: center; animation: rise .8s ease both; }
+.welcome > div { width: 100%; max-width: 30rem; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 1.5rem 1.5rem calc(2rem + env(safe-area-inset-bottom)); gap: .5rem; }
+.welcome .btn { max-width: 24rem; } .motto { color: var(--gold2); font-size: 1.05rem; margin-bottom: 1.25rem; }
+.banner, .hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.banner .emblem, .hero .emblem { max-width: 20rem; margin-bottom: .25rem; }
 .banner h2, .hero h2 { font-size: 1.9rem; margin: 0; } .hero p { line-height: 1.2; color: var(--gold); }
+
+.splash { position: fixed; inset: 0; z-index: 50; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; background: #0e0d0c; text-align: center; padding: 1rem; transition: opacity .7s, transform .7s; }
+.splash.bye { opacity: 0; transform: scale(1.04); }
+.splash > * { position: relative; }
+.splash-city { position: absolute !important; inset: 0; background-size: cover; background-position: 88% center; opacity: 0; filter: blur(3px) brightness(.55); -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.splash-logo { width: min(100%, 30rem); height: auto; opacity: 0; -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent); mask-image: radial-gradient(closest-side, #000 70%, transparent); }
+.splash-words p { opacity: 0; font-family: 'Reem Kufi', 'IBM Plex Sans Arabic', sans-serif; font-size: 1.45rem; line-height: 1.8; }
+.splash .s1 { color: var(--gold2); font-size: 1.7rem; margin-bottom: .5rem; } .splash .s3 { color: #e05a4f; font-weight: 700; }
+.splash-bar { width: min(60%, 14rem); height: 3px; border-radius: 3px; background: linear-gradient(var(--gold), var(--gold)) right / 0% 100% no-repeat #ffffff14; }
+.splash-skip { position: absolute !important; bottom: calc(1rem + env(safe-area-inset-bottom)); animation: rise .5s both; }
+.go .splash-city { animation: city 7s ease forwards; }
+.go .splash-logo { animation: emblem 2s cubic-bezier(.2,.8,.2,1) .2s forwards; }
+.go .s1 { animation: word 1s ease 2.2s forwards; } .go .s2 { animation: word 1s ease 3.6s forwards; } .go .s3 { animation: word 1s ease 4.8s forwards; }
+.go .splash-bar { animation: bar 7s linear forwards; }
+@keyframes city { from { opacity: 0; transform: scale(1.18); } 25% { opacity: .7; } to { opacity: .8; transform: scale(1); } }
+@keyframes emblem { from { opacity: 0; transform: scale(1.25); filter: blur(12px) brightness(.4); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes word { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes bar { to { background-size: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) { .splash-city, .splash-logo, .splash-words p { opacity: 1 !important; } }
+
 .ribbon { display: inline-block; background: linear-gradient(var(--gold2), var(--gold)); color: #1b1606; font-weight: 700; font-size: .85rem; border-radius: 999px; padding: .1rem 1rem; }
-.cover { margin: -1.25rem -1.25rem 0; height: 12rem; background-size: cover; background-position: 70% 20%; display: flex; justify-content: center; align-items: flex-end; box-shadow: inset 0 -5rem 3rem -1rem var(--card2); border-radius: 24px 24px 0 0; }
+.cover { margin: -1.25rem -1.25rem 0; height: 15rem; background-size: contain; background-repeat: no-repeat; background-position: center top; display: flex; justify-content: center; align-items: flex-end; box-shadow: inset 0 -5rem 3rem -1rem var(--card2); border-radius: 24px 24px 0 0; }
 .idcard { width: 100%; text-align: center; } .bigname { font-size: 2rem; margin: .75rem 0 .25rem; }
 .roster { display: grid; gap: .6rem; margin-top: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); } .roster li { display: flex; animation: rise .4s ease both; }
 .person { width: 100%; display: flex; align-items: center; gap: .9rem; text-align: start; padding: .85rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 20px; transition: border-color .2s, transform .15s; }

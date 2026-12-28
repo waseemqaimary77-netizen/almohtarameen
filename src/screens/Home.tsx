@@ -4,7 +4,7 @@ import { ErrorText, useAction } from '../components/ui';
 import { changePassword, createRoom, joinRoom, useDb } from '../backend/api';
 import { games } from '../data/games';
 import type { Member } from '../data/members';
-import hero from '../assets/hero.jpg';
+import emblem from '../assets/emblem.jpg';
 import { PasswordForm } from './Entry';
 
 export function Home({ me, onDemo }: { me: Member; onDemo: () => void }) {
@@ -22,7 +22,8 @@ export function Home({ me, onDemo }: { me: Member; onDemo: () => void }) {
 
   return (
     <main className="page">
-      <section className="hero" style={{ backgroundImage: `url(${hero})` }}>
+      <section className="hero">
+        <img className="emblem" src={emblem} alt="الواد المحترمين" />
         <p>أهلاً</p><h2>{me.name}</h2>{me.title && <span className="ribbon">{me.title}</span>}
       </section>
 
