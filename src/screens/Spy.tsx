@@ -6,6 +6,7 @@ import type { Room } from '../backend/types';
 import type { Member } from '../data/members';
 import { spyCategories } from '../data/spyWords';
 import type { SpyAction } from '../game/spy';
+import emblem from '../assets/emblem.jpg';
 
 export interface SpyOps { act(a: SpyAction): void; leave(): void; lobby(): void; }
 
@@ -61,7 +62,7 @@ export function SpyScreen({ room, me, ops }: { room: Room; me: Member; ops?: Spy
     body = <>
       <div className={open ? 'flip open' : 'flip'}>
         <div>
-          <button className="face back" onClick={() => setOpen(true)} disabled={open}><Icon name="eye" size={48} /><span>افتح بطاقتك</span><small>لا تخلّي حدا يشوف شاشتك</small></button>
+          <button className="face back" onClick={() => setOpen(true)} disabled={open}><img src={emblem} alt="" /><span>افتح بطاقتك</span><small>لا تخلّي حدا يشوف شاشتك</small></button>
           <section className={secret ? 'face front bad' : 'face front'} aria-hidden={!open}>
             {open && <>
               {secret ? <><h2>أنت برا السالفة</h2><p>اسمع الأسئلة وحاول تعرف الكلمة بدون ما تنكشف.</p></>

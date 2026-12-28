@@ -7,6 +7,7 @@ import type { Member } from '../data/members';
 import { isMafia, killer, type Player, type Role, type Winner } from '../game/engine';
 import type { Action } from '../game/match';
 import { playSound } from '../sound';
+import emblem from '../assets/emblem.jpg';
 
 const roles: Record<Role, [string, string, string]> = {
   sheikh: ['شيخ المافيا – صاحب الواد', 'أنت قائد المافيا.', 'ترى أعضاء المافيا، وتختار ضحية كل ليلة.'],
@@ -78,7 +79,7 @@ export function MatchScreen({ room, me, ops }: { room: Room; me: Member; ops?: M
           </li>
         );
       })}
-      <li className="middle">{center}</li>
+      <li className="middle"><img src={emblem} alt="" />{center}</li>
     </ul>
   );
 
@@ -102,7 +103,7 @@ export function MatchScreen({ room, me, ops }: { room: Room; me: Member; ops?: M
       {table(<><b className="count">{left}</b><small>ثانية</small></>)}
       <div className={open ? 'flip open' : 'flip'}>
         <div>
-          <button className="face back" onClick={() => setOpen(true)} disabled={open}><Icon name="eye" size={48} /><span>افتح بطاقتك</span><small>لا تخلّي حدا يشوف شاشتك</small></button>
+          <button className="face back" onClick={() => setOpen(true)} disabled={open}><img src={emblem} alt="" /><span>افتح بطاقتك</span><small>لا تخلّي حدا يشوف شاشتك</small></button>
           <section className={isMafia(role) ? 'face front bad' : role === 'joker' ? 'face front odd' : 'face front'} aria-hidden={!open}>
             {open && <><Icon name={roleIcon[role]} size={56} /><h2>{rn}</h2><p>{rd}</p><p className="muted">{rp}</p>
               {button(m.ready.includes(me.id) ? 'أنت مستعد' : 'فهمت، أنا مستعد', () => send({ type: 'ready' }), m.ready.includes(me.id))}</>}
