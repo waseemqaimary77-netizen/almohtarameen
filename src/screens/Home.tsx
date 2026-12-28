@@ -41,14 +41,14 @@ export function Home({ me, onDemo }: { me: Member; onDemo: () => void }) {
       <h3 className="section">ابدأ غرفة جديدة</h3>
       <div className="stepper">
         <span>أقصى عدد لاعبين</span>
-        <button aria-label="أقل" disabled={max <= 5} onClick={() => setMax(max - 1)}>−</button>
+        <button aria-label="أقل" disabled={max <= 3} onClick={() => setMax(max - 1)}>−</button>
         <output>{max}</output>
         <button aria-label="أكثر" disabled={max >= db.members.length} onClick={() => setMax(max + 1)}>+</button>
       </div>
       <ul className="games">
         {games.map(g => (
           <li key={g.id}>
-            <button className={g.available ? 'game live' : 'game'} disabled={!g.available || busy} onClick={() => run(() => createRoom(me.id, max))}>
+            <button className={g.available ? 'game live' : 'game'} disabled={!g.available || busy} onClick={() => run(() => createRoom(me.id, g.id === 'mafia' ? Math.max(5, max) : max, g.id))}>
               <span className="badge"><GameIcon name={g.icon} /></span>
               <span className="grow"><strong>{g.name}</strong><small>{g.available ? 'اضغط لإنشاء غرفة' : 'قريباً'}</small></span>
               {g.available && <em>العب</em>}

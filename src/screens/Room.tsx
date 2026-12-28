@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { ErrorText, useAction } from '../components/ui';
 import { Avatar, Icon, roleIcon } from '../components/art';
-import { leaveRoom, startMatch, updateRoom, useDb } from '../backend/api';
+import { leaveRoom, setCategory, startMatch, updateRoom, useDb } from '../backend/api';
 import type { Room } from '../backend/types';
 import type { Member } from '../data/members';
 import { checkBalance, optionalRoles } from '../game/balance';
+import { spyCategories, type SpyChoice } from '../data/spyWords';
+import { SPY_MIN } from '../game/spy';
 
 export function Lobby({ room, me }: { room: Room; me: Member }) {
   const db = useDb();
@@ -13,11 +15,14 @@ export function Lobby({ room, me }: { room: Room; me: Member }) {
   const host = room.hostId === me.id;
   const s = room.settings;
   const count = room.playerIds.length;
-  const { errors, warnings } = checkBalance(count, s);
+  const spy = room.game === 'spy';
+  const min = spy ? SPY_MIN : 5;
+  const { errors, warnings } = spy ? { errors: count < SPY_MIN ? ['تحتاج اللعبة 3 لاعبين على الأقل.'] : [], warnings: [] as string[] } : checkBalance(count, s);
+  const category = room.category ?? 'random';
   const link = `${location.origin}/?room=${room.code}`;
   const copy = (t: string, ok: string) => navigator.clipboard.writeText(t).then(() => setNote(ok), () => setNote('انسخ الرمز يدوياً'));
   const invite = () => navigator.share
-    ? navigator.share({ title: 'الواد', text: `تعال على الواد، مافيا المحترمين. رمز الغرفة ${room.code}`, url: link }).catch(() => {})
+    ? navigator.share({ title: 'الواد', text: `تعال على الواد، ${spy ? 'مين برا السالفة' : 'مافيا المحترمين'}. رمز الغرفة ${room.code}`, url: link }).catch(() => {})
     : copy(link, 'تم نسخ رابط الدعوة');
   const toggle = (key: keyof typeof s, label: string, desc: string, icon: Parameters<typeof Icon>[0]['name']) => (
     <label key={key} className={s[key] ? 'toggle on' : 'toggle'}>
@@ -53,15 +58,23 @@ export function Lobby({ room, me }: { room: Room; me: Member }) {
                 </li>
               );
             })}
-            {Array.from({ length: Math.max(0, 5 - count) }, (_, i) => <li key={i} className="empty"><span className="ring" /><small>بانتظار لاعب</small></li>)}
+            {Array.from({ length: Math.max(0, min - count) }, (_, i) => <li key={i} className="empty"><span className="ring" /><small>بانتظار لاعب</small></li>)}
           </ul>
         </section>
         <section>
+          {spy ? <>
+            <h3 className="section">السالفة</h3>
+            <div className="cats">{([['random', 'عشوائي'], ...Object.entries(spyCategories).map(([k, c]) => [k, c.name])] as [SpyChoice, string][]).map(([k, label]) =>
+              <button key={k} className="btn wide" aria-pressed={category === k} disabled={!host} onClick={() => setCategory(room.code, k)}>{label}</button>)}
+            </div>
+            <p className="muted">كشفت اللي برا: نقطة. برا وما حدا صوّت عليك: نقطتين. برا وعرفت السالفة: نقطة.</p>
+          </> : <>
           <h3 className="section">الشخصيات</h3>
           <p className="muted">أساسية دائماً: شيخ المافيا (صاحب الواد)، والدكتور (عمر سلهب).</p>
           {optionalRoles.map(r => toggle(r.key, r.name, r.desc, roleIcon[r.key]))}
           {toggle('doctorSelfHeal', 'الدكتور يحمي نفسه', 'يسمح للدكتور باختيار نفسه.', 'doctor')}
           {toggle('announcer', 'مذيع الواد', 'تعليقات نصية ساخرة أثناء المباراة.', 'moon')}
+          </>}
           {errors.map(t => <p key={t} className="error">{t}</p>)}
           {warnings.map(t => <p key={t} className="warn">{t}</p>)}
         </section>

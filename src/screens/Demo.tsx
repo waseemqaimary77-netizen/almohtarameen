@@ -9,6 +9,24 @@ import { checkBalance, defaultSettings, optionalRoles } from '../game/balance';
 import { isMafia, killer, random } from '../game/engine';
 import { apply, needsTick, newMatch, tick, type Action, type Match } from '../game/match';
 import { MatchScreen } from './Match';
+import { SpyDemo } from './SpyDemo';
+
+export function Demo({ me, onExit }: { me: Member; onExit: () => void }) {
+  const [game, setGame] = useState<'mafia' | 'spy' | null>(null);
+  if (game === 'mafia') return <MafiaDemo me={me} onExit={onExit} />;
+  if (game === 'spy') return <SpyDemo me={me} onExit={onExit} />;
+  return (
+    <main className="page narrow">
+      <h2>الوضع التجريبي</h2>
+      <p className="muted">العب وحدك مع لاعبين وهميين.</p>
+      <div className="actions">
+        <button className="btn gold wide big" onClick={() => setGame('mafia')}>مافيا المحترمين</button>
+        <button className="btn gold wide big" onClick={() => setGame('spy')}>مين برا السالفة</button>
+        <button className="link" onClick={onExit}>رجوع</button>
+      </div>
+    </main>
+  );
+}
 
 /** يطبق حركة على نسخة من المباراة. */
 function step(m: Match, actor: string, action: Action, selfHeal: boolean, host: boolean) {
@@ -55,7 +73,7 @@ function botMove(m: Match, me: string, selfHeal: boolean) {
 
 const delays: Partial<Record<Match['step'], number>> = { cards: 500, talk: 3000, vote: 1600, defense: 6000 };
 
-export function Demo({ me, onExit }: { me: Member; onExit: () => void }) {
+function MafiaDemo({ me, onExit }: { me: Member; onExit: () => void }) {
   const db = useDb();
   const [count, setCount] = useState(7);
   const [settings, setSettings] = useState(defaultSettings);

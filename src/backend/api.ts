@@ -5,6 +5,9 @@ import type { Member } from '../data/members';
 import type { Announcement } from '../data/announcements';
 import type { RoleSettings } from '../game/balance';
 import type { Action } from '../game/match';
+import type { SpyAction } from '../game/spy';
+import type { SpyChoice } from '../data/spyWords';
+import type { GameId } from '../data/games';
 import type { Db, Session } from './types';
 
 type View = Db & { loaded: boolean; error: string };
@@ -52,7 +55,7 @@ let polling = false;
 async function poll() {
   if (!polling && !document.hidden) { polling = true; await quiet(call('state')); polling = false; }
   const mine = session && db.rooms.find(r => r.playerIds.includes(session!.memberId));
-  setTimeout(poll, mine?.match ? 1500 : session ? 3000 : 8000);
+  setTimeout(poll, mine?.match || mine?.spy ? 1500 : session ? 3000 : 8000);
 }
 void poll();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void quiet(call('state')); });
@@ -62,13 +65,16 @@ export const login = (memberId: string, password: string) => call('login', { mem
 export const logout = () => { const done = quiet(call('logout')); setSession(null); emit(); return done; };
 export const changePassword = (_memberId: string, password: string) => call('changePassword', { password });
 
-export const createRoom = (_hostId: string, max: number) => call('createRoom', { max });
+export const createRoom = (_hostId: string, max: number, game: GameId) => call('createRoom', { max, game });
 export const joinRoom = (_memberId: string, code: string) => call('joinRoom', { code });
 export const leaveRoom = (_memberId: string) => quiet(call('leaveRoom'));
 export const updateRoom = (code: string, _actor: string, settings: RoleSettings) => quiet(call('updateRoom', { code, settings }));
 export const startMatch = (code: string, _actor: string) => call('startMatch', { code });
 export const toLobby = (code: string, _actor: string) => quiet(call('toLobby', { code }));
 export const act = (code: string, _actor: string, action: Action) => quiet(call('act', { code, action }));
+
+export const actSpy = (code: string, action: SpyAction) => quiet(call('act', { code, action }));
+export const setCategory = (code: string, category: SpyChoice) => quiet(call('setCategory', { code, category }));
 
 export const approve = (id: string) => call('approve', { id });
 export const ban = (id: string) => call('ban', { id });

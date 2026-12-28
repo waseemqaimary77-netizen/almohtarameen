@@ -5,6 +5,8 @@ import { categories, seedAnnouncements, type Announcement } from '../../../src/d
 import { checkBalance, defaultSettings, optionalRoles } from '../../../src/game/balance.ts';
 import { isMafia } from '../../../src/game/engine.ts';
 import { apply, dropPlayer, needsTick, newMatch, tick, type Action, type Match } from '../../../src/game/match.ts';
+import { applySpy, dropSpy, newSpy, spyView, SPY_MIN, type SpyAction } from '../../../src/game/spy.ts';
+import { spyCategories } from '../../../src/data/spyWords.ts';
 import type { Account, LogEntry, Room, Session } from '../../../src/backend/types.ts';
 
 declare const Deno: { env: { get(k: string): string | undefined }; serve(h: (r: Request) => Promise<Response>): void };
@@ -55,6 +57,7 @@ function leave(s: State, id: string) {
   s.rooms.forEach(r => {
     if (!r.playerIds.includes(id)) return;
     if (r.match) dropPlayer(r.match, id, s.announcements);
+    if (r.spy) dropSpy(r.spy, id);
     r.playerIds = r.playerIds.filter(p => p !== id);
     if (r.hostId === id) r.hostId = r.playerIds[0] ?? '';
   });
@@ -116,7 +119,7 @@ function view(s: State, me: Stored | null, token: string, seen: Map<string, numb
     })),
     rooms: !active ? [] : s.rooms.filter(r => r.playerIds.includes(me!.memberId) || me!.admin).map(r => {
       const inside = r.playerIds.includes(me!.memberId);
-      return { ...r, match: r.match && inside ? matchView(r.match, me!.memberId) : undefined };
+      return { ...r, match: r.match && inside ? matchView(r.match, me!.memberId) : undefined, spy: r.spy && inside ? spyView(r.spy, me!.memberId) : undefined };
     }),
     log: active && me!.admin ? s.log : [],
     announcements: active && me!.admin ? s.announcements : [],
@@ -174,14 +177,15 @@ function roomOp(s: State, me: string, op: string, a: Args) {
     do code = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => ABC[b % ABC.length]).join('');
     while (s.rooms.some(r => r.code === code));
     leave(s, me);
-    const max = Math.max(5, Math.min(s.members.length, Math.floor(Number(a.max)) || s.members.length));
-    s.rooms.push({ code, game: 'mafia', hostId: me, max, playerIds: [me], settings: defaultSettings, createdAt: Date.now() });
+    const game = a.game === 'spy' ? 'spy' : 'mafia';
+    const max = Math.max(game === 'spy' ? SPY_MIN : 5, Math.min(s.members.length, Math.floor(Number(a.max)) || s.members.length));
+    s.rooms.push({ code, game, hostId: me, max, playerIds: [me], settings: defaultSettings, createdAt: Date.now() });
     return code;
   }
   if (!room) throw new Refuse('لا توجد غرفة بهذا الرمز.');
   if (op === 'joinRoom') {
     if (room.playerIds.includes(me)) return room.code;
-    if (room.match && room.match.step !== 'end') throw new Refuse('المباراة بدأت. انتظر حتى تنتهي.');
+    if ((room.match && room.match.step !== 'end') || (room.spy && room.spy.step !== 'end')) throw new Refuse('المباراة بدأت. انتظر حتى تنتهي.');
     if (room.playerIds.length >= room.max) throw new Refuse('الغرفة ممتلئة.');
     leave(s, me); s.rooms.find(r => r.code === room.code)!.playerIds.push(me);
     return room.code;
@@ -189,21 +193,28 @@ function roomOp(s: State, me: string, op: string, a: Args) {
   if (!room.playerIds.includes(me)) throw new Refuse('لست في هذه الغرفة.');
   if (op === 'act') {
     const action = a.action as Action;
+    if (room.spy) { if (a.action) applySpy(room.spy, me, a.action as SpyAction, room.hostId === me, room.category ?? 'random'); return; }
     if (room.match && action) apply(room.match, me, action, s.announcements, { selfHeal: room.settings.doctorSelfHeal, host: room.hostId === me });
     return;
   }
   if (room.hostId !== me) throw new Refuse('هذه العملية للمضيف فقط.');
-  const running = room.match && room.match.step !== 'end';
+  const running = (room.match && room.match.step !== 'end') || (room.spy && room.spy.step !== 'end');
   if (op === 'updateRoom') {
     if (running) return;
     room.settings = Object.fromEntries(Object.entries(defaultSettings).map(([k, d]) => [k, typeof a.settings?.[k] === 'boolean' ? a.settings[k] : d])) as unknown as Room['settings'];
+  } else if (op === 'setCategory') {
+    if (!running) room.category = Object.hasOwn(spyCategories, a.category) ? a.category : 'random';
   } else if (op === 'startMatch') {
     if (running) return;
+    if (room.game === 'spy') {
+      if (room.playerIds.length < SPY_MIN) throw new Refuse('تحتاج اللعبة 3 لاعبين على الأقل.');
+      room.spy = newSpy(room.playerIds, room.category ?? 'random'); return;
+    }
     const problem = checkBalance(room.playerIds.length, room.settings).errors[0];
     if (problem) throw new Refuse(problem);
     room.match = newMatch(room.playerIds, optionalRoles.filter(o => room.settings[o.key]).map(o => o.key)); room.saved = false;
   } else if (op === 'toLobby') {
-    if (!running) delete room.match;
+    if (!running) { delete room.match; delete room.spy; }
   } else throw new Refuse('عملية غير معروفة.');
 }
 

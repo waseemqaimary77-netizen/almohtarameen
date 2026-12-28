@@ -142,3 +142,13 @@ details.panel { margin-block: 1.25rem .75rem; } summary { font-weight: 700; }
 @keyframes halo { from { box-shadow: 0 0 0 0 #cfae66aa; } to { box-shadow: 0 0 0 24px #cfae6600; } }
 .verdict { font-size: 1.35rem; color: var(--gold2); font-weight: 700; max-width: 24rem; animation: pop .5s ease both; }
 .winner { display: grid; place-items: center; width: 9rem; height: 9rem; border-radius: 50%; color: #1b1606; background: radial-gradient(circle, var(--gold2), var(--gold)); box-shadow: 0 0 60px #cfae6690; animation: pop .7s cubic-bezier(.2,1.6,.4,1) both; } .winner.mafia { background: radial-gradient(circle, #f08b7e, var(--red)); box-shadow: 0 0 60px #b23b3299; }
+
+/* مين برا السالفة */
+.secret { font-size: 2.4rem; color: var(--gold2); margin-block: .5rem; }
+.duel { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; width: 100%; margin-block: 1rem; }
+.duel > span { display: flex; flex-direction: column; align-items: center; gap: .35rem; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 1rem .5rem; }
+.duel i { width: 88px; height: 88px; border-radius: 50%; border: 2px dashed var(--edge); display: grid; place-items: center; font-style: normal; font-size: 2.5rem; color: var(--gold); }
+.words { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; width: 100%; margin-block: .75rem; }
+.words .pick { justify-content: center; min-height: 3.6rem; font-weight: 700; font-size: 1.1rem; }
+.peek { width: 100%; text-align: center; color: var(--muted); margin-top: .75rem; } .peek p { font-size: 1.3rem; color: var(--gold2); }
+.cats { display: flex; flex-direction: column; gap: .5rem; } .cats .btn[aria-pressed=true] { border-color: var(--gold); background: #cfae6626; }

@@ -6,6 +6,7 @@ import { Demo } from './screens/Demo';
 import { Admin } from './screens/Admin';
 import { Auth, MustChange, Pending, Select, Welcome } from './screens/Entry';
 import { MatchScreen } from './screens/Match';
+import { SpyScreen } from './screens/Spy';
 import { Home, Profile } from './screens/Home';
 import { Lobby } from './screens/Room';
 
@@ -52,18 +53,20 @@ function Shell() {
   else if (account.mustChange) screen = <MustChange member={me} />;
   else {
     const room = db.rooms.find(r => r.playerIds.includes(me.id));
+    const playing = !!(room?.match || room?.spy);
     screen = <>
-      {!(view === 'home' && room?.match) && <header className="topbar">
+      {!(view === 'home' && playing) && <header className="topbar">
         <button className="brand" onClick={() => setView('home')}><Logo size={36} /><span>الواد</span></button>
         <button className="me" onClick={() => setView('profile')} aria-label="الملف الشخصي"><Avatar member={me} size={38} /></button>
       </header>}
-      <div key={view + (room?.code ?? '')} className={room?.match && view === 'home' ? '' : 'with-tabs'}>
+      <div key={view + (room?.code ?? '')} className={playing && view === 'home' ? '' : 'with-tabs'}>
         {view === 'admin' && account.admin ? <Admin />
           : view === 'profile' ? <Profile me={me} onLogout={() => { setPicked(null); logout(); }} />
           : room?.match ? <MatchScreen room={room} me={me} />
+          : room?.spy ? <SpyScreen room={room} me={me} />
           : room ? <Lobby room={room} me={me} /> : <Home me={me} onDemo={() => setDemo(true)} />}
       </div>
-      {!(view === 'home' && room?.match) && <nav className="tabbar">
+      {!(view === 'home' && playing) && <nav className="tabbar">
         {([['home', 'home', room ? 'الغرفة' : 'الرئيسية'], ['profile', 'user', 'حسابي'], ...(account.admin ? [['admin', 'admin', 'الإدارة']] : [])] as [typeof view, IconName, string][]).map(([v, icon, label]) =>
           <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}><Icon name={icon} />{label}</button>)}
       </nav>}
