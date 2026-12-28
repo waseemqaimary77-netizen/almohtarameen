@@ -117,10 +117,17 @@ export function MatchScreen({ room, me, ops }: { room: Room; me: Member; ops?: M
     if (my?.alive && isMafia(my.role)) {
       const targets = alive.filter(p => !isMafia(p.role));
       const decides = killer(m.players)?.id === me.id;
+      // الشيخ ينتظر اقتراح مساعده 25 ثانية على الأكثر
+      const helper = m.players.some(p => p.role === 'spy' && p.alive && p.id !== me.id);
+      const advice = Math.max(0, Math.ceil((m.deadline - now) / 1000) - 35);
+      const waitAdvice = my.role === 'sheikh' && helper && !m.night.suggestion && advice > 0;
       body = <>
         <p>فريقك: {m.players.filter(p => isMafia(p.role)).map(p => `${name(p.id)} (${roles[p.role][0].split(' – ')[0]}${p.alive ? '' : '، خرج'})`).join('، ')}</p>
-        {m.night.suggestion && <p className="warn">اقتراح الجاسوس: {name(m.night.suggestion)}</p>}
-        {decides && (m.night.victim ? <p>الضحية: {name(m.night.victim)}</p> : <><p>اختر الضحية</p>{pick(targets, 'تأكيد القتل', t => send({ type: 'victim', target: t }))}</>)}
+        {m.night.suggestion && <p className="warn">اقتراح المساعد (الجاسوس): {name(m.night.suggestion)}</p>}
+        {decides && m.night.silence && <p className="warn">مافيا التسكيت اختار يسكّت: {name(m.night.silence)}</p>}
+        {decides && (m.night.victim ? <p>الضحية: {name(m.night.victim)}</p>
+          : waitAdvice ? <p className="muted">بانتظار اقتراح المساعد… ({advice} ثانية)</p>
+          : <><p>اختر الضحية</p>{pick(targets, 'تأكيد القتل', t => send({ type: 'victim', target: t }))}</>)}
         {!decides && my.role === 'spy' && <><p>اقترح ضحية على الشيخ</p>{pick(targets, 'إرسال الاقتراح', t => send({ type: 'suggest', target: t }))}</>}
         {my.role === 'silencer' && (m.night.silence ? <p>ستُسكت {name(m.night.silence)}.</p>
           : (!decides || m.night.victim) && <><p>من تُسكت؟</p>{pick(alive, 'تأكيد التسكيت', t => send({ type: 'silence', target: t }))}</>)}
@@ -203,6 +210,7 @@ export function MatchScreen({ room, me, ops }: { room: Room; me: Member; ops?: M
       <h2 key={title} className="headline">{title}</h2>
       {my && !my.alive && m.step !== 'end' && <p className="muted">خرجت من اللعبة، وتتابع كمتفرج.</p>}
       {body}
+      {my?.alive && m.night.silence && killer(m.players)?.id === me.id && !['mafia', 'cards', 'end'].includes(m.step) && <p className="warn">لك وحدك: مافيا التسكيت سكّت {name(m.night.silence)}.</p>}
       <LeaveButton label="مغادرة المباراة" question="متأكد بدك تطلع؟" note="إذا طلعت ما بتقدر ترجع قبل ما تخلص اللعبة." onLeave={o.leave} />
     </main>
   );

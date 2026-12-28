@@ -1,11 +1,11 @@
 /** شاشة «صاحب الموقف». */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Avatar, Icon } from '../components/art';
 import { LeaveButton } from '../components/ui';
 import { actStand, leaveRoom, toLobby, useDb } from '../backend/api';
 import type { Room } from '../backend/types';
 import type { Member } from '../data/members';
-import { STAND_MIN, STAND_TEXT, type StandAction } from '../game/stand';
+import { showList, STAND_MIN, STAND_TEXT, type StandAction } from '../game/stand';
 
 export interface StandOps { act(a: StandAction): void; leave(): void; lobby(): void; }
 
@@ -28,6 +28,8 @@ export function StandScreen({ room, me, ops }: { room: Room; me: Member; ops?: S
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(t); }, []);
   useEffect(() => { setText(''); setChosen(''); }, [m.number, m.situation]);
   useEffect(() => { window.scrollTo(0, 0); }, [m.step, m.turn, m.number]);
+  const latest = useRef<HTMLLIElement>(null);
+  useEffect(() => { latest.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [m.step, m.shown]);
   const myTurn = m.step === 'talk' && speaker === me.id;
   useEffect(() => { if (myTurn) navigator.vibrate?.([120, 60, 120]); }, [myTurn]);
 
@@ -98,7 +100,25 @@ export function StandScreen({ room, me, ops }: { room: Room; me: Member; ops?: S
         ))}</ul>
       </>}
       <h3 className="section">الترتيب</h3>{board}
-      {host ? <button className="btn gold wide" onClick={() => o.act({ type: 'next' })}>{m.number >= m.settings.rounds || m.players.length < STAND_MIN ? 'النتائج النهائية' : 'الجولة التالية'}</button> : <p className="muted">ننتظر المضيف.</p>}
+      {host ? <button className="btn gold wide" onClick={() => o.act({ type: 'next' })}>اعرض إجابات الشباب</button> : <p className="muted">ننتظر المضيف.</p>}
+    </>;
+  } else if (m.step === 'show') {
+    const list = showList(m);
+    const last = m.shown >= list.length;
+    title = 'إجابات الشباب';
+    body = <>
+      <p className="situation small">{m.situation}</p>
+      <ol className="reveal">{list.slice(0, m.shown).map((id, i) => (
+        <li key={id} ref={i === m.shown - 1 ? latest : undefined}>
+          <span className="who"><Avatar member={member(id)} size={34} /><strong>{name(id)}</strong>{id === m.authorId && <small>صاحب الموقف</small>}</span>
+          <blockquote className="quote">{m.answers[id]}</blockquote>
+        </li>
+      ))}</ol>
+      <small>{Math.min(m.shown, list.length)} من {list.length}</small>
+      {host ? <>
+        <button className="btn gold wide" onClick={() => o.act({ type: 'next' })}>{!last ? 'الإجابة التالية' : m.number >= m.settings.rounds || m.players.length < STAND_MIN ? 'النتائج النهائية' : 'الجولة التالية'}</button>
+        {!last && <button className="link" onClick={() => o.act({ type: 'skip' })}>تخطي العرض</button>}
+      </> : <p className="muted">المضيف بقلّب الإجابات.</p>}
     </>;
   } else {
     const best = Math.max(0, ...ranking.map(id => m.totals[id] ?? 0));
@@ -118,7 +138,7 @@ export function StandScreen({ room, me, ops }: { room: Room; me: Member; ops?: S
   return (
     <main className="match">
       <p className="phase"><Icon name="stand" size={16} />صاحب الموقف<span>الجولة {m.number} من {m.settings.rounds}</span></p>
-      {left !== null && m.step !== 'result' && m.step !== 'end' && <p className={left <= 10 ? 'clock low' : 'clock'} role="timer">{left}</p>}
+      {left !== null && m.step !== 'result' && m.step !== 'show' && m.step !== 'end' && <p className={left <= 10 ? 'clock low' : 'clock'} role="timer">{left}</p>}
       <h2 key={title} className="headline">{title}</h2>
       {body}
       <LeaveButton label="مغادرة اللعبة" question="متأكد بدك تطلع؟" note="إذا طلعت ما بتقدر ترجع قبل ما تخلص اللعبة." onLeave={o.leave} />

@@ -17,7 +17,8 @@ export function cleanSettings(x: Partial<Record<keyof StandSettings, unknown>> |
 
 export interface StandRound { situation: string; answers: Record<string, string>; authorId: string; votes: Record<string, string>; gained: Record<string, number>; note: string; }
 export interface StandMatch {
-  step: 'write' | 'talk' | 'vote' | 'result' | 'end';
+  step: 'write' | 'talk' | 'vote' | 'result' | 'show' | 'end';
+  shown: number; // كم إجابة انعرضت بعد الكشف
   settings: StandSettings; players: string[]; number: number; situation: string; used: string[];
   answers: Record<string, string>; answered: string[]; authorId: string; answer: string;
   order: string[]; turn: number; votes: Record<string, string>; voted: string[];
@@ -32,12 +33,12 @@ function startRound(m: StandMatch) {
   let fresh = situations.filter(s => !m.used.includes(s));
   if (!fresh.length) { m.used = []; fresh = situations; }
   m.situation = random(fresh); m.used.push(m.situation);
-  Object.assign(m, { step: 'write', number: m.number + 1, answers: {}, answered: [], authorId: '', answer: '', order: [], turn: 0, votes: {}, voted: [], gained: {}, note: '', deadline: until(m.settings.write) });
+  Object.assign(m, { step: 'write', number: m.number + 1, answers: {}, answered: [], authorId: '', answer: '', order: [], turn: 0, votes: {}, voted: [], gained: {}, note: '', shown: 0, deadline: until(m.settings.write) });
 }
 export function newStand(ids: string[], settings: StandSettings, used: string[] = []): StandMatch {
   const m: StandMatch = {
     step: 'write', settings, players: [...ids], number: 0, situation: '', used: [...used], answers: {}, answered: [], authorId: '', answer: '',
-    order: [], turn: 0, votes: {}, voted: [], gained: {}, totals: {}, history: [], note: '', deadline: 0,
+    order: [], turn: 0, votes: {}, voted: [], gained: {}, totals: {}, history: [], note: '', shown: 0, deadline: 0,
   };
   startRound(m);
   return m;
@@ -64,9 +65,14 @@ function settle(m: StandMatch) {
   else if (m.step === 'vote' && m.players.every(id => id in m.votes)) finishRound(m);
 }
 
+/** ترتيب عرض الإجابات: ترتيب أدوار النقاش. */
+export const showList = (m: StandMatch) => m.order.filter(id => m.answered.includes(id));
+function advance(m: StandMatch) { if (m.number >= m.settings.rounds || m.players.length < STAND_MIN) m.step = 'end'; else startRound(m); }
+
 export function applyStand(m: StandMatch, actor: string, a: StandAction, host: boolean) {
-  if (host && a.type === 'next' && m.step === 'result') {
-    if (m.number >= m.settings.rounds || m.players.length < STAND_MIN) m.step = 'end'; else startRound(m);
+  if (host && a.type === 'next' && m.step === 'result') { if (showList(m).length) { m.step = 'show'; m.shown = 1; } else advance(m); return; }
+  if (host && m.step === 'show' && (a.type === 'next' || a.type === 'skip')) {
+    if (a.type === 'next' && m.shown < showList(m).length) m.shown++; else advance(m);
     return;
   }
   if (host && a.type === 'again' && m.step === 'end') {
@@ -88,7 +94,7 @@ export function applyStand(m: StandMatch, actor: string, a: StandAction, host: b
   settle(m);
 }
 
-export const standNeedsTick = (m: StandMatch) => m.deadline > 0 && Date.now() >= m.deadline && m.step !== 'result' && m.step !== 'end';
+export const standNeedsTick = (m: StandMatch) => m.deadline > 0 && Date.now() >= m.deadline && m.step !== 'result' && m.step !== 'show' && m.step !== 'end';
 export function tickStand(m: StandMatch) {
   if (!standNeedsTick(m)) return;
   if (m.step === 'write') { if (Object.keys(m.answers).length) choose(m); else m.deadline = until(m.settings.write); }
@@ -106,7 +112,7 @@ export function dropStand(m: StandMatch, id: string) {
   if (at >= 0 && at < m.turn) m.turn--;
   delete m.answers[id]; delete m.votes[id];
   m.answered = m.answered.filter(p => p !== id); m.voted = m.voted.filter(p => p !== id);
-  if (m.step === 'result') return;
+  if (m.step === 'result' || m.step === 'show') return;
   if (m.players.length < STAND_MIN) { m.step = 'end'; m.note = 'اللاعبون أقل من ثلاثة، فانتهت اللعبة.'; m.deadline = 0; return; }
   if (id === m.authorId) { m.note = 'صاحب الإجابة غادر، فألغيت الجولة بدون نقاط.'; m.gained = {}; m.votes = {}; m.step = 'result'; m.deadline = 0; return; }
   if (m.step === 'talk' && speaker === id) { if (m.turn >= m.order.length) startVote(m); else m.deadline = until(m.settings.talk); }
@@ -117,10 +123,12 @@ export function dropStand(m: StandMatch, id: string) {
 export function standView(m: StandMatch, me: string): StandMatch {
   const open = m.step === 'result' || m.step === 'end';
   const own = <T,>(r: Record<string, T>): Record<string, T> => (me in r ? { [me]: r[me] } : {});
+  // بعد الكشف تنفتح الإجابات واحدة واحدة
+  const revealed = m.step === 'show' ? Object.fromEntries(showList(m).slice(0, m.shown).map(id => [id, m.answers[id]])) : {};
   return {
-    ...m, used: [], answers: own(m.answers),
-    authorId: open ? m.authorId : '',
-    votes: open ? m.votes : own(m.votes),
+    ...m, used: [], answers: { ...revealed, ...own(m.answers) },
+    authorId: open || m.step === 'show' ? m.authorId : '',
+    votes: open || m.step === 'show' ? m.votes : own(m.votes),
     history: m.step === 'end' ? m.history.map(h => ({ ...h, answers: h.authorId in h.answers ? { [h.authorId]: h.answers[h.authorId] } : {}, votes: {} })) : [],
   };
 }
