@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { InstallButton } from '../components/install';
 import { Avatar, GameIcon, Icon } from '../components/art';
 import { ErrorText, useAction } from '../components/ui';
 import { changePassword, createRoom, joinRoom, useDb } from '../backend/api';
@@ -32,6 +33,7 @@ export function Home({ me }: { me: Member }) {
         <button className="btn" disabled={busy}>انضمام</button>
       </form>
       <ErrorText>{error}</ErrorText>
+      <InstallButton />
 
       <h3 className="section">ابدأ غرفة جديدة</h3>
       <div className="stepper">
@@ -82,6 +84,7 @@ export function Profile({ me, onLogout }: { me: Member; onLogout: () => void }) 
       <details className="panel"><summary>تغيير كلمة المرور</summary>
         {done ? <p>تم تغيير كلمة المرور.</p> : <PasswordForm confirm label="حفظ" submit={async p => { await changePassword(me.id, p); setDone(true); }} />}
       </details>
+      <InstallButton />
       <button className="btn danger wide" onClick={onLogout}>تسجيل الخروج</button>
     </main>
   );

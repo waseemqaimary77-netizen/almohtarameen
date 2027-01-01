@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { InstallButton } from '../components/install';
 import { Avatar, Logo } from '../components/art';
 import emblem from '../assets/emblem.jpg';
 import { ErrorText, useAction } from '../components/ui';
@@ -12,6 +13,7 @@ export function Welcome({ onEnter }: { onEnter: () => void }) {
         <img className="emblem" src={emblem} alt="الواد المحترمين" />
         <p className="motto">دخولك بإرادتك،<br />خروجك مش بإيدك</p>
         <button className="btn gold wide big" onClick={onEnter}>ادخل الديوان</button>
+        <InstallButton />
       </div>
     </main>
   );
